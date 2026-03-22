@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>游戏策划模块 - 交互原型</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F8F9FE;
+      color: #2D3436;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ===== 顶部导航 ===== */
+    .top-nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 56px;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid #E8E8F0;
+      display: flex; align-items: center;
+      padding: 0 24px;
+      z-index: 100;
+      gap: 32px;
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 18px; color: #6C5CE7;
+      flex-shrink: 0;
+    }
+    .nav-logo i { font-size: 24px; }
+    .nav-tabs {
+      display: flex; gap: 4px;
+    }
+    .nav-tab {
+      padding: 8px 16px; border-radius: 8px;
+      font-size: 14px; font-weight: 500;
+      color: #636E72; cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 6px;
+      border: none; background: none;
+    }
+    .nav-tab:hover { background: #F0EEFF; color: #6C5CE7; }
+    .nav-tab.active {
+      background: linear-gradient(135deg, #6C5CE7, #A29BFE);
+      color: white; box-shadow: 0 2px 8px rgba(108,92,231,0.3);
+    }
+    .nav-tab i { font-size: 16px; }
+    .nav-right {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .nav-user {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 13px; color: #636E72;
+    }
+    .nav-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: white; font-weight: 600;
+    }
+    .avatar-dad { background: linear-gradient(135deg, #6C5CE7, #A29BFE); }
+    .avatar-kid { background: linear-gradient(135deg, #00B894, #55EFC4); }
+    .nav-project-name {
+      font-size: 13px; font-weight: 600;
+      padding: 4px 12px; border-radius: 6px;
+      background: #F0EEFF; color: #6C5CE7;
+    }
+
+    /* ===== 进度条 ===== */
+    .progress-bar-wrapper {
+      position: fixed; top: 56px; left: 0; right: 0;
+      height: 44px;
+      background: white;
+      border-bottom: 1px solid #E8E8F0;
+      display: flex; align-items: center;
+      padding: 0 24px; gap: 12px;
+      z-index: 99;
+    }
+    .progress-label {
+      font-size: 13px; font-weight: 600; color: #636E72;
+      flex-shrink: 0;
+    }
+    .progress-track {
+      flex: 1; max-width: 400px; height: 10px;
+      background: #E8E8F0; border-radius: 10px;
+      overflow: hidden; position: relative;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 10px;
+      background: linear-gradient(90deg, #6C5CE7, #00B894);
+      transition: width 0.6s ease;
+      position: relative;
+    }
+    .progress-fill::after {
+      content: '';
+      position: absolute; top: 0; right: 0;
+      width: 20px; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer {
+      0% { opacity: 0; }
+      50% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .progress-percent {
+      font-size: 13px; font-weight: 700;
+      color: #6C5CE7;
+    }
+    .progress-sections {
+      display: flex; gap: 8px; margin-left: auto;
+    }
+    .progress-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 2px solid #E8E8F0;
+      transition: all 0.3s;
+    }
+    .progress-dot.done {
+      background: #00B894; border-color: #00B894;
+      box-shadow: 0 0 6px rgba(0,184,148,0.4);
+    }
+    .progress-dot.active {
+      border-color: #6C5CE7;
+      animation: pulse-dot 1.5s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(108,92,231,0.3); }
+      50% { box-shadow: 0 0 0 6px rgba(108,92,231,0); }
+    }
+
+    /* ===== 主布局 ===== */
+    .main-layout {
+      position: fixed;
+      top: 100px; left: 0; right: 0; bottom: 0;
+      display: flex;
+    }
+
+    /* ===== 左侧导航 ===== */
+    .sidebar {
+      width: 240px;
+      background: white;
+      border-right: 1px solid #E8E8F0;
+      padding: 16px 12px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .sidebar-title {
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #B2BEC3;
+      padding: 8px 12px;
+      margin-bottom: 4px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      font-size: 14px; font-weight: 500;
+      color: #636E72; cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 2px;
+      position: relative;
+    }
+    .sidebar-item:hover { background: #F8F9FE; color: #2D3436; }
+    .sidebar-item.active {
+      background: linear-gradient(135deg, rgba(108,92,231,0.08), rgba(162,155,254,0.08));
+      color: #6C5CE7; font-weight: 600;
+    }
+    .sidebar-item.active::before {
+      content: '';
+      position: absolute; left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 3px; height: 24px;
+      background: #6C5CE7; border-radius: 3px;
+    }
+    .sidebar-item i { font-size: 18px; width: 20px; text-align: center; }
+    .sidebar-item .item-badge {
+      margin-left: auto;
+      font-size: 11px; padding: 2px 8px;
+      border-radius: 10px;
+      background: #E8E8F0; color: #636E72;
+    }
+    .sidebar-item.active .item-badge {
+      background: rgba(108,92,231,0.15); color: #6C5CE7;
+    }
+    .sidebar-divider {
+      height: 1px; background: #E8E8F0;
+      margin: 12px 8px;
+    }
+    .sidebar-hint {
+      padding: 12px;
+      background: linear-gradient(135deg, #FFF9E6, #FFF3CD);
+      border-radius: 10px;
+      margin-top: 16px;
+    }
+    .sidebar-hint p {
+      font-size: 12px; color: #856404; line-height: 1.6;
+    }
+
+    /* ===== 右侧编辑区 ===== */
+    .editor-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 32px;
+    }
+    .editor-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .editor-title {
+      font-size: 22px; font-weight: 700; color: #2D3436;
+    }
+    .editor-subtitle {
+      font-size: 13px; color: #636E72; margin-top: 2px;
+    }
+    .editor-actions {
+      display: flex; gap: 8px;
+    }
+    .btn {
+      padding: 8px 16px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; border: none;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6C5CE7, #A29BFE);
+      color: white;
+      box-shadow: 0 2px 8px rgba(108,92,231,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(108,92,231,0.4); }
+    .btn-ghost {
+      background: #F8F9FE; color: #636E72;
+    }
+    .btn-ghost:hover { background: #E8E8F0; }
+
+    /* ===== BlockNote 风格块编辑器 ===== */
+    .block-editor {
+      max-width: 800px;
+    }
+    .block {
+      position: relative;
+      padding: 6px 8px;
+      margin: 2px 0;
+      border-radius: 6px;
+      transition: background 0.15s;
+      min-height: 32px;
+    }
+    .block:hover { background: #F8F9FE; }
+    .block-add {
+      position: absolute; left: -28px; top: 50%;
+      transform: translateY(-50%);
+      width: 24px; height: 24px;
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #B2BEC3;
+      opacity: 0; transition: opacity 0.15s;
+      font-size: 16px;
+    }
+    .block:hover .block-add { opacity: 1; }
+    .block-add:hover { background: #E8E8F0; color: #6C5CE7; }
+    .block-handle {
+      position: absolute; left: -28px; top: 50%;
+      transform: translateY(-50%);
+      width: 24px; height: 24px;
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: grab; color: #B2BEC3;
+      opacity: 0; transition: opacity 0.15s;
+      font-size: 14px;
+    }
+    .block:hover .block-handle { opacity: 1; }
+
+    /* 块类型样式 */
+    .block-h1 {
+      font-size: 28px; font-weight: 700; color: #2D3436;
+      padding: 8px; margin-top: 12px;
+    }
+    .block-h2 {
+      font-size: 20px; font-weight: 600; color: #2D3436;
+      padding: 6px 8px; margin-top: 8px;
+    }
+    .block-h3 {
+      font-size: 16px; font-weight: 600; color: #636E72;
+      padding: 4px 8px; margin-top: 6px;
+    }
+    .block-text {
+      font-size: 15px; line-height: 1.7; color: #2D3436;
+    }
+    .block-bullet {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 15px; line-height: 1.7; color: #2D3436;
+    }
+    .block-bullet::before {
+      content: ''; width: 6px; height: 6px;
+      border-radius: 50%; background: #6C5CE7;
+      margin-top: 9px; flex-shrink: 0;
+    }
+    .block-numbered {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 15px; line-height: 1.7; color: #2D3436;
+    }
+    .block-numbered .num {
+      color: #6C5CE7; font-weight: 600;
+      flex-shrink: 0; min-width: 20px;
+    }
+
+    /* 占位符 */
+    .block-placeholder {
+      color: #B2BEC3; font-style: italic;
+    }
+    .block-placeholder::before {
+      content: '输入 "/" 插入新内容块，或直接开始输入...';
+    }
+
+    /* 斜杠菜单 */
+    .slash-menu {
+      position: absolute;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.04);
+      border: 1px solid #E8E8F0;
+      padding: 8px;
+      width: 280px;
+      z-index: 200;
+      display: none;
+      animation: slideUp 0.15s ease;
+    }
+    .slash-menu.show { display: block; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slash-menu-label {
+      font-size: 11px; font-weight: 600;
+      color: #B2BEC3; text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 6px 8px;
+    }
+    .slash-menu-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px; border-radius: 8px;
+      cursor: pointer; transition: background 0.1s;
+      font-size: 14px; color: #2D3436;
+    }
+    .slash-menu-item:hover { background: #F0EEFF; }
+    .slash-menu-item.selected { background: #F0EEFF; }
+    .slash-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .slash-icon.heading { background: #F0EEFF; color: #6C5CE7; }
+    .slash-icon.text { background: #E8F8F5; color: #00B894; }
+    .slash-icon.list { background: #FFF9E6; color: #FDCB6E; }
+    .slash-icon.card { background: #FFE8E8; color: #E17055; }
+    .slash-icon.image { background: #E8F4FD; color: #74B9FF; }
+    .slash-icon.whiteboard { background: #F5E6FF; color: #A29BFE; }
+    .slash-info { flex: 1; }
+    .slash-info .name { font-weight: 500; font-size: 14px; }
+    .slash-info .desc { font-size: 12px; color: #B2BEC3; }
+
+    /* ===== 角色卡片 ===== */
+    .character-card {
+      border: 2px solid #E8E8F0;
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 16px 0;
+      transition: all 0.3s;
+      background: white;
+      cursor: pointer;
+    }
+    .character-card:hover {
+      border-color: #A29BFE;
+      box-shadow: 0 4px 20px rgba(108,92,231,0.12);
+      transform: translateY(-2px);
+    }
+    .character-card-header {
+      padding: 16px 20px;
+      display: flex; align-items: center; gap: 12px;
+      border-bottom: 1px solid #F0F0F5;
+    }
+    .character-avatar {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .avatar-hero { background: linear-gradient(135deg, #6C5CE7, #A29BFE); }
+    .avatar-enemy { background: linear-gradient(135deg, #E17055, #FAB1A0); }
+    .avatar-npc { background: linear-gradient(135deg, #00B894, #55EFC4); }
+    .character-name {
+      font-size: 16px; font-weight: 600; color: #2D3436;
+    }
+    .character-type {
+      font-size: 12px; padding: 2px 8px; border-radius: 4px;
+      font-weight: 500;
+    }
+    .type-hero { background: rgba(108,92,231,0.1); color: #6C5CE7; }
+    .type-enemy { background: rgba(225,112,85,0.1); color: #E17055; }
+    .type-npc { background: rgba(0,184,148,0.1); color: #00B894; }
+    .character-card-body {
+      padding: 16px 20px;
+    }
+    .character-field {
+      display: flex; gap: 8px; margin-bottom: 8px;
+      align-items: flex-start;
+    }
+    .character-field-label {
+      font-size: 13px; font-weight: 600; color: #6C5CE7;
+      min-width: 70px; flex-shrink: 0; padding-top: 1px;
+    }
+    .character-field-value {
+      font-size: 14px; color: #2D3436; line-height: 1.6;
+    }
+    .character-field-value.empty {
+      color: #B2BEC3; font-style: italic;
+    }
+
+    /* ===== Excalidraw 风格白板 ===== */
+    .whiteboard-container {
+      border: 2px solid #E8E8F0;
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 16px 0;
+      background: #FEFEFE;
+      position: relative;
+    }
+    .whiteboard-toolbar {
+      display: flex; align-items: center; gap: 4px;
+      padding: 8px 12px;
+      background: #FAFAFE;
+      border-bottom: 1px solid #E8E8F0;
+    }
+    .wb-tool {
+      width: 34px; height: 34px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #636E72;
+      transition: all 0.15s; border: none; background: none;
+      font-size: 16px;
+    }
+    .wb-tool:hover { background: #F0EEFF; color: #6C5CE7; }
+    .wb-tool.active { background: #6C5CE7; color: white; }
+    .wb-divider { width: 1px; height: 24px; background: #E8E8F0; margin: 0 4px; }
+    .whiteboard-canvas-area {
+      height: 400px;
+      position: relative;
+      cursor: crosshair;
+      background-image: radial-gradient(circle, #E8E8F0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .wb-element {
+      position: absolute;
+      border: 2px solid;
+      border-radius: 4px;
+      cursor: move;
+    }
+    .wb-element.selected {
+      box-shadow: 0 0 0 2px #6C5CE7;
+    }
+    .wb-element-label {
+      position: absolute;
+      top: -20px; left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px; font-weight: 600;
+      white-space: nowrap;
+      padding: 1px 6px; border-radius: 4px;
+      background: white; box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .wb-start { border-color: #00B894; background: rgba(0,184,148,0.08); width: 50px; height: 50px; left: 40px; top: 160px; border-radius: 50%; }
+    .wb-end { border-color: #E17055; background: rgba(225,112,85,0.08); width: 50px; height: 50px; right: 60px; top: 160px; border-radius: 50%; }
+    .wb-obstacle { border-color: #636E72; background: rgba(99,110,114,0.06); width: 60px; height: 60px; left: 200px; top: 100px; }
+    .wb-obstacle-2 { border-color: #636E72; background: rgba(99,110,114,0.06); width: 40px; height: 80px; left: 320px; top: 200px; }
+    .wb-obstacle-3 { border-color: #636E72; background: rgba(99,110,114,0.06); width: 80px; height: 40px; left: 420px; top: 120px; }
+    .wb-item { border-color: #FDCB6E; background: rgba(253,203,110,0.08); width: 36px; height: 36px; left: 160px; top: 220px; border-radius: 50%; }
+    .wb-item-2 { border-color: #74B9FF; background: rgba(116,185,255,0.08); width: 36px; height: 36px; left: 370px; top: 300px; border-radius: 50%; }
+    .wb-path {
+      position: absolute;
+      top: 183px; left: 90px;
+      width: 500px; height: 2px;
+      border: none;
+      border-top: 2px dashed #A29BFE;
+    }
+    .wb-hint {
+      position: absolute; bottom: 12px; right: 16px;
+      font-size: 12px; color: #B2BEC3;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    /* ===== 知识融入卡片 ===== */
+    .knowledge-tip {
+      margin: 20px 0;
+      background: linear-gradient(135deg, #FFF9E6, #FFF3CD);
+      border-radius: 12px;
+      border: 1px solid #FFEaa7;
+      overflow: hidden;
+    }
+    .knowledge-tip-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 16px;
+      font-size: 13px; font-weight: 600; color: #856404;
+    }
+    .knowledge-tip-body {
+      padding: 0 16px 14px;
+    }
+    .knowledge-tip-content {
+      font-size: 14px; line-height: 1.7; color: #6D4C00;
+    }
+    .knowledge-tip-formula {
+      display: inline-block;
+      padding: 4px 10px; border-radius: 6px;
+      background: rgba(108,92,231,0.1);
+      font-family: 'Courier New', monospace;
+      font-size: 13px; color: #6C5CE7;
+      margin: 4px 0;
+    }
+    .knowledge-tip-actions {
+      display: flex; gap: 8px; margin-top: 10px;
+    }
+    .knowledge-tip-btn {
+      padding: 6px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; border: none;
+      transition: all 0.2s;
+    }
+    .tip-btn-accept {
+      background: #00B894; color: white;
+    }
+    .tip-btn-accept:hover { background: #00A381; }
+    .tip-btn-dismiss {
+      background: transparent; color: #856404;
+    }
+    .tip-btn-dismiss:hover { background: rgba(133,100,4,0.08); }
+
+    /* ===== 右侧知识面板 ===== */
+    .knowledge-panel {
+      width: 260px;
+      background: white;
+      border-left: 1px solid #E8E8F0;
+      padding: 16px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .panel-title {
+      font-size: 13px; font-weight: 700;
+      color: #6C5CE7;
+      padding: 8px 0;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .panel-card {
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 13px; line-height: 1.6;
+      transition: transform 0.2s;
+      cursor: pointer;
+    }
+    .panel-card:hover { transform: translateX(2px); }
+    .panel-card-math {
+      background: linear-gradient(135deg, #E8F4FD, #D6EAF8);
+      color: #1B4F72;
+    }
+    .panel-card-chinese {
+      background: linear-gradient(135deg, #FDE8E8, #FADBD8);
+      color: #78281F;
+    }
+    .panel-card-science {
+      background: linear-gradient(135deg, #E8F8F5, #D1F2EB);
+      color: #0E6655;
+    }
+    .panel-card-english {
+      background: linear-gradient(135deg, #F5E6FF, #EBDEF0);
+      color: #6C3483;
+    }
+    .panel-card .card-tag {
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    /* ===== 添加角色按钮 ===== */
+    .add-character-btn {
+      border: 2px dashed #D5D5E8;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #B2BEC3;
+      margin-top: 12px;
+    }
+    .add-character-btn:hover {
+      border-color: #A29BFE;
+      color: #6C5CE7;
+      background: rgba(108,92,231,0.02);
+    }
+    .add-character-btn i {
+      font-size: 28px; display: block; margin-bottom: 8px;
+    }
+    .add-character-btn span {
+      font-size: 14px; font-weight: 500;
+    }
+
+    /* ===== Toast ===== */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      padding: 12px 20px;
+      background: #2D3436;
+      color: white;
+      border-radius: 10px;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 999;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast i { color: #00B894; }
+
+    /* 滚动条美化 */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D5D5E8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #B2BEC3; }
+
+    /* 页面内容区切换 */
+    .page-content { display: none; }
+    .page-content.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <nav class="top-nav">
+    <div class="nav-logo">
+      <i class="ri-gamepad-line"></i>
+      GameBench
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab" onclick="showToast('项目看板 - 开发中')"><i class="ri-layout-column-line"></i> 项目看板</button>
+      <button class="nav-tab active"><i class="ri-lightbulb-line"></i> 游戏策划</button>
+      <button class="nav-tab" onclick="showToast('游戏工坊 - 开发中')"><i class="ri-tools-line"></i> 游戏工坊</button>
+      <button class="nav-tab" onclick="showToast('迭代记录 - 开发中')"><i class="ri-history-line"></i> 迭代记录</button>
+    </div>
+    <div class="nav-right">
+      <span class="nav-project-name"><i class="ri-folder-game-line"></i> 太空冒险</span>
+      <div class="nav-user">
+        <div class="nav-avatar avatar-dad">爸</div>
+        <div class="nav-avatar avatar-kid">仔</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 进度条 -->
+  <div class="progress-bar-wrapper">
+    <span class="progress-label">策划进度</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width: 50%"></div>
+    </div>
+    <span class="progress-percent" id="progressPercent">50%</span>
+    <div class="progress-sections">
+      <div class="progress-dot done" title="游戏概览"></div>
+      <div class="progress-dot done" title="世界观"></div>
+      <div class="progress-dot active" title="角色设定"></div>
+      <div class="progress-dot" title="游戏规则"></div>
+      <div class="progress-dot" title="关卡设计"></div>
+      <div class="progress-dot" title="知识融入"></div>
+    </div>
+  </div>
+
+  <!-- 主布局 -->
+  <div class="main-layout">
+
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
+      <div class="sidebar-title">策划板块</div>
+      <div class="sidebar-item active" data-section="overview" onclick="switchSection(this)">
+        <i class="ri-game-line"></i>
+        <span>游戏概览</span>
+        <span class="item-badge"><i class="ri-check-line"></i></span>
+      </div>
+      <div class="sidebar-item" data-section="worldview" onclick="switchSection(this)">
+        <i class="ri-earth-line"></i>
+        <span>世界观与故事</span>
+        <span class="item-badge"><i class="ri-check-line"></i></span>
+      </div>
+      <div class="sidebar-item" data-section="characters" onclick="switchSection(this)">
+        <i class="ri-user-star-line"></i>
+        <span>角色设定</span>
+        <span class="item-badge">2</span>
+      </div>
+      <div class="sidebar-item" data-section="rules" onclick="switchSection(this)">
+        <i class="ri-ruler-line"></i>
+        <span>游戏规则</span>
+      </div>
+      <div class="sidebar-item" data-section="levels" onclick="switchSection(this)">
+        <i class="ri-map-2-line"></i>
+        <span>关卡设计</span>
+      </div>
+      <div class="sidebar-item" data-section="knowledge" onclick="switchSection(this)">
+        <i class="ri-book-open-line"></i>
+        <span>知识融入计划</span>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-hint">
+        <p><strong>小贴士：</strong>输入 "/" 可以快速插入不同类型的内容块哦！试试看~</p>
+      </div>
+    </aside>
+
+    <!-- 编辑区 -->
+    <main class="editor-area" id="editorArea">
+
+      <!-- ===== 概览页 ===== -->
+      <div class="page-content active" id="page-overview">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">游戏概览</div>
+            <div class="editor-subtitle">一句话让别人想玩你的游戏</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost"><i class="ri-download-line"></i> 导出</button>
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+        <div class="block-editor">
+          <div class="block block-h1">太空冒险大作战</div>
+          <div class="block block-text" style="color: #636E72; font-size: 13px; margin-bottom: 12px;">
+            <i class="ri-price-tag-3-line" style="margin-right: 4px;"></i> 冒险 · 跑酷 · 太空
+          </div>
+          <div class="block block-h2">一句话描述</div>
+          <div class="block block-text">
+            在遥远的银河系，勇敢的小宇航员需要穿越危险的陨石带，收集能量水晶，拯救被困在暗星空间站的伙伴们！
+          </div>
+          <div class="block block-h2">游戏灵感</div>
+          <div class="block block-bullet">玩了 Jetpack Joyride 后想做一个太空版的</div>
+          <div class="block block-bullet">科学课上刚学了太阳系，想把行星和陨石做进游戏</div>
+          <div class="block block-bullet">想挑战爸爸能不能通关我设计的关卡</div>
+          <div class="block block-placeholder" style="margin-top: 8px;"></div>
+        </div>
+      </div>
+
+      <!-- ===== 世界观页 ===== -->
+      <div class="page-content" id="page-worldview">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">世界观与故事</div>
+            <div class="editor-subtitle">你的游戏发生在什么样的世界里？</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost"><i class="ri-download-line"></i> 导出</button>
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+        <div class="block-editor">
+          <div class="block block-h2">故事背景</div>
+          <div class="block block-text">
+            公元 3025 年，人类已经在银河系建立了多个殖民地。但一次太阳风暴击碎了太空电梯，把小宇航员最好的朋友——机器人小奇，困在了暗影空间站里。
+          </div>
+          <div class="block block-text">
+            小宇航员驾驶着改装过的太空摩托，踏上了一场穿越八大行星的冒险旅程。一路上要躲避陨石、对抗太空海盗、解开古老的星际谜题...
+          </div>
+          <div class="block block-h2">核心冲突</div>
+          <div class="block block-text">
+            小宇航员必须在能量水晶耗尽之前找到暗影空间站的坐标密码。每个行星都藏着密码的一个碎片，而太空海盗也在追踪这些碎片...
+          </div>
+          <div class="knowledge-tip">
+            <div class="knowledge-tip-header">
+              <i class="ri-lightbulb-flash-line" style="font-size: 16px;"></i>
+              这个环节可以想想
+            </div>
+            <div class="knowledge-tip-body">
+              <div class="knowledge-tip-content">
+                <strong>语文 · 叙事结构</strong><br>
+                你的故事是不是用了"起承转合"的结构？<br>
+                <span class="knowledge-tip-formula">起（背景）→ 承（发展）→ 转（危机）→ 合（结局）</span><br>
+                试试找出你故事里的"转折点"在哪里！
+              </div>
+              <div class="knowledge-tip-actions">
+                <button class="knowledge-tip-btn tip-btn-accept" onclick="showToast('已记录到知识融入计划')">我知道了！已记录</button>
+                <button class="knowledge-tip-btn tip-btn-dismiss" onclick="this.closest('.knowledge-tip').style.display='none'">跳过，以后再想</button>
+              </div>
+            </div>
+          </div>
+          <div class="block block-placeholder" style="margin-top: 16px;"></div>
+        </div>
+      </div>
+
+      <!-- ===== 角色设定页 ===== -->
+      <div class="page-content" id="page-characters">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">角色设定</div>
+            <div class="editor-subtitle">给你的游戏设计有趣的角色吧！</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-primary" onclick="showToast('新角色卡片已创建')"><i class="ri-add-line"></i> 添加角色</button>
+          </div>
+        </div>
+
+        <!-- 角色卡片1 -->
+        <div class="character-card" onclick="showToast('打开角色编辑器')">
+          <div class="character-card-header">
+            <div class="character-avatar avatar-hero">🚀</div>
+            <div style="flex:1">
+              <div class="character-name">星仔（小宇航员）</div>
+              <span class="character-type type-hero">主角</span>
+            </div>
+            <div style="font-size: 12px; color: #B2BEC3;">点击编辑</div>
+          </div>
+          <div class="character-card-body">
+            <div class="character-field">
+              <span class="character-field-label">外观</span>
+              <span class="character-field-value">身穿银白色太空服，头盔上贴着星星贴纸，背包里装着各种小工具</span>
+            </div>
+            <div class="character-field">
+              <span class="character-field-label">性格</span>
+              <span class="character-field-value">勇敢、好奇、有点冒失，遇到困难不放弃</span>
+            </div>
+            <div class="character-field">
+              <span class="character-field-label">特殊能力</span>
+              <span class="character-field-value">太空摩托漂移、能量护盾（持续3秒）、双倍跳跃</span>
+            </div>
+            <div class="character-field">
+              <span class="character-field-label">口头禅</span>
+              <span class="character-field-value">"宇宙那么大，我要去看看！"</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 角色卡片2 -->
+        <div class="character-card" onclick="showToast('打开角色编辑器')">
+          <div class="character-card-header">
+            <div class="character-avatar avatar-enemy">🤖</div>
+            <div style="flex:1">
+              <div class="character-name">铁牙船长</div>
+              <span class="character-type type-enemy">反派</span>
+            </div>
+            <div style="font-size: 12px; color: #B2BEC3;">点击编辑</div>
+          </div>
+          <div class="character-card-body">
+            <div class="character-field">
+              <span class="character-field-label">外观</span>
+              <span class="character-field-value">戴着眼罩的太空海盗船长，机械右臂可以变成各种武器</span>
+            </div>
+            <div class="character-field">
+              <span class="character-field-label">性格</span>
+              <span class="character-field-value">贪婪、狡猾，但其实是个内心孤独的人</span>
+            </div>
+            <div class="character-field">
+              <span class="character-field-label">特殊能力</span>
+              <span class="character-field-value">发射追踪导弹、召唤太空水母干扰、隐身3秒</span>
+            </div>
+            <div class="character-field">
+              <span class="character-field-label">口头禅</span>
+              <span class="character-field-value">"哈哈哈！水晶是我的！"</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="add-character-btn" onclick="showToast('新角色卡片已创建')">
+          <i class="ri-user-add-line"></i>
+          <span>添加新角色</span>
+        </div>
+
+        <div class="knowledge-tip" style="margin-top: 24px;">
+          <div class="knowledge-tip-header">
+            <i class="ri-lightbulb-flash-line" style="font-size: 16px;"></i>
+            这个环节可以想想
+          </div>
+          <div class="knowledge-tip-body">
+            <div class="knowledge-tip-content">
+              <strong>语文 · 人物描写</strong><br>
+              你用了哪些方法来描写角色？<br>
+              外貌描写 + 语言描写 + 动作描写 + 心理描写 = 鲜活的人物！<br>
+              试着给铁牙船长加一段心理描写，想想他为什么会变成坏蛋？
+            </div>
+            <div class="knowledge-tip-actions">
+              <button class="knowledge-tip-btn tip-btn-accept" onclick="showToast('已记录到知识融入计划')">我知道了！已记录</button>
+              <button class="knowledge-tip-btn tip-btn-dismiss" onclick="this.closest('.knowledge-tip').style.display='none'">跳过，以后再想</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 游戏规则页 ===== -->
+      <div class="page-content" id="page-rules">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">游戏规则</div>
+            <div class="editor-subtitle">怎么玩？怎么赢？怎么输？</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost"><i class="ri-download-line"></i> 导出</button>
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+        <div class="block-editor">
+          <div class="block block-h2">核心玩法</div>
+          <div class="block block-numbered"><span class="num">1.</span> 星仔骑着太空摩托，从左往右自动前进</div>
+          <div class="block block-numbered"><span class="num">2.</span> 点击屏幕上移（松手下落），躲避陨石和敌人</div>
+          <div class="block block-numbered"><span class="num">3.</span> 收集蓝色水晶加分，收集金色水晶解锁技能</div>
+          <div class="block block-numbered"><span class="num">4.</span> 每关到达终点旗帜即通关</div>
+          <div class="block block-h2">胜利条件</div>
+          <div class="block block-text">到达每关终点并收集至少 60% 的水晶</div>
+          <div class="block block-h2">失败条件</div>
+          <div class="block block-bullet">撞到 3 次陨石/敌人，能量耗尽</div>
+          <div class="block block-bullet">掉出屏幕底部</div>
+          <div class="block block-h2">计分规则</div>
+          <div class="block block-bullet">蓝色水晶：每个 +100 分</div>
+          <div class="block block-bullet">金色水晶：每个 +500 分，积攒 3 个解锁随机技能</div>
+          <div class="block block-bullet">剩余生命值奖励：每 1 点生命 +200 分</div>
+          <div class="block block-bullet">通关时间奖励：越快越多，每快 1 秒 +50 分</div>
+
+          <div class="knowledge-tip">
+            <div class="knowledge-tip-header">
+              <i class="ri-lightbulb-flash-line" style="font-size: 16px;"></i>
+              这个环节可以想想
+            </div>
+            <div class="knowledge-tip-body">
+              <div class="knowledge-tip-content">
+                <strong>数学 · 概率与统计</strong><br>
+                你设计了一个"积攒 3 个金色水晶解锁随机技能"的规则。<br>
+                如果一关有 5 个金色水晶，收集到恰好 3 个的概率是多少？<br>
+                <span class="knowledge-tip-formula">C(5,3) / 2^5 = 10/32 = 31.25%</span><br>
+                这就是数学中的组合概率！
+              </div>
+              <div class="knowledge-tip-actions">
+                <button class="knowledge-tip-btn tip-btn-accept" onclick="showToast('已记录到知识融入计划')">我知道了！已记录</button>
+                <button class="knowledge-tip-btn tip-btn-dismiss" onclick="this.closest('.knowledge-tip').style.display='none'">跳过，以后再想</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 关卡设计页 ===== -->
+      <div class="page-content" id="page-levels">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">关卡设计</div>
+            <div class="editor-subtitle">在画板上设计你的关卡布局</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost"><i class="ri-add-line"></i> 添加关卡</button>
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+
+        <div class="block-editor">
+          <div class="block block-h2">第一关：月球起飞</div>
+          <div class="block block-text">难度：⭐</div>
+          <div class="block block-bullet">目标：到达终点并收集至少 5 个水晶</div>
+          <div class="block block-bullet">障碍物：小型陨石 ×3</div>
+          <div class="block block-bullet">道具：能量水晶 ×8、护盾水晶 ×1</div>
+        </div>
+
+        <!-- Excalidraw 风格白板 -->
+        <div class="whiteboard-container">
+          <div class="whiteboard-toolbar">
+            <button class="wb-tool active" title="选择"><i class="ri-cursor-line"></i></button>
+            <button class="wb-tool" title="画笔"><i class="ri-pencil-line"></i></button>
+            <button class="wb-tool" title="矩形"><i class="ri-checkbox-blank-line"></i></button>
+            <button class="wb-tool" title="圆形"><i class="ri-checkbox-blank-circle-line"></i></button>
+            <div class="wb-divider"></div>
+            <button class="wb-tool" title="添加起点"><i class="ri-flag-line"></i></button>
+            <button class="wb-tool" title="添加终点"><i class="ri-flag-2-line"></i></button>
+            <button class="wb-tool" title="添加障碍物"><i class="ri-stop-line"></i></button>
+            <button class="wb-tool" title="添加道具"><i class="ri-star-line"></i></button>
+            <div class="wb-divider"></div>
+            <button class="wb-tool" title="撤销"><i class="ri-arrow-go-back-line"></i></button>
+            <button class="wb-tool" title="清空"><i class="ri-delete-bin-line"></i></button>
+            <div style="flex:1"></div>
+            <span style="font-size:12px;color:#B2BEC3;margin-right:8px;">第一关 · 月球起飞</span>
+            <button class="wb-tool" title="缩放" style="color:#6C5CE7;"><i class="ri-fullscreen-line"></i></button>
+          </div>
+          <div class="whiteboard-canvas-area" id="whiteboardCanvas">
+            <div class="wb-path"></div>
+            <div class="wb-element wb-start" onclick="selectElement(this)">
+              <span class="wb-element-label" style="color:#00B894;">起点</span>
+            </div>
+            <div class="wb-element wb-end" onclick="selectElement(this)">
+              <span class="wb-element-label" style="color:#E17055;">终点</span>
+            </div>
+            <div class="wb-element wb-obstacle" onclick="selectElement(this)">
+              <span class="wb-element-label" style="color:#636E72;">陨石</span>
+            </div>
+            <div class="wb-element wb-obstacle-2" onclick="selectElement(this)">
+              <span class="wb-element-label" style="color:#636E72;">陨石</span>
+            </div>
+            <div class="wb-element wb-obstacle-3" onclick="selectElement(this)">
+              <span class="wb-element-label" style="color:#636E72;">陨石</span>
+            </div>
+            <div class="wb-element wb-item" onclick="selectElement(this)">
+              <span class="wb-element-label" style="color:#FDCB6E;">水晶</span>
+            </div>
+            <div class="wb-element wb-item-2" onclick="selectElement(this)">
+              <span class="wb-element-label" style="color:#74B9FF;">护盾</span>
+            </div>
+            <div class="wb-hint">
+              <i class="ri-information-line"></i> 拖拽元素调整位置 · 点击元素选中编辑
+            </div>
+          </div>
+        </div>
+
+        <div class="knowledge-tip">
+          <div class="knowledge-tip-header">
+            <i class="ri-lightbulb-flash-line" style="font-size: 16px;"></i>
+            这个环节可以想想
+          </div>
+          <div class="knowledge-tip-body">
+            <div class="knowledge-tip-content">
+              <strong>数学 · 空间几何</strong><br>
+              你在画关卡地图时，其实就在做空间设计！<br>
+              <span class="knowledge-tip-formula">如果角色速度是 5像素/帧，60fps</span><br>
+              那么通过这个关卡大约需要多少秒？试着算一算！
+            </div>
+            <div class="knowledge-tip-actions">
+              <button class="knowledge-tip-btn tip-btn-accept" onclick="showToast('已记录到知识融入计划')">我知道了！已记录</button>
+              <button class="knowledge-tip-btn tip-btn-dismiss" onclick="this.closest('.knowledge-tip').style.display='none'">跳过，以后再想</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 知识融入计划页 ===== -->
+      <div class="page-content" id="page-knowledge">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">知识融入计划</div>
+            <div class="editor-subtitle">规划你想在游戏里融入哪些知识</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+        <div class="block-editor">
+          <div class="block block-h2">想融入的知识</div>
+          <div class="block block-bullet"><strong>科学：</strong>太阳系八大行星的知识（背景设定用到）</div>
+          <div class="block block-bullet"><strong>数学：</strong>分数计算（计分系统）、概率（随机技能触发）</div>
+          <div class="block block-bullet"><strong>语文：</strong>故事叙述（起承转合）、人物描写</div>
+          <div class="block block-bullet"><strong>英语：</strong>游戏 UI 文案用双语，角色技能英文名称</div>
+
+          <div class="block block-h2" style="margin-top: 20px;">融入方式</div>
+          <div class="block block-numbered"><span class="num">1.</span> 世界观里自然带入太阳系知识——不用专门教，玩着就学了</div>
+          <div class="block block-numbered"><span class="num">2.</span> 计分规则让孩子算分——自然练计算</div>
+          <div class="block block-numbered"><span class="num">3.</span> 角色台词用中英双语——扩大词汇量</div>
+          <div class="block block-numbered"><span class="num">4.</span> 关卡难度递增用数学规律设计——等差数列</div>
+
+          <div class="block block-h2" style="margin-top: 20px;">已记录的知识点</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+            <span style="padding: 6px 12px; border-radius: 8px; background: #E8F4FD; color: #1B4F72; font-size: 13px; font-weight: 500;">
+              <i class="ri-calculator-line"></i> 概率与统计
+            </span>
+            <span style="padding: 6px 12px; border-radius: 8px; background: #FDE8E8; color: #78281F; font-size: 13px; font-weight: 500;">
+              <i class="ri-quill-pen-line"></i> 叙事结构
+            </span>
+            <span style="padding: 6px 12px; border-radius: 8px; background: #FDE8E8; color: #78281F; font-size: 13px; font-weight: 500;">
+              <i class="ri-quill-pen-line"></i> 人物描写
+            </span>
+            <span style="padding: 6px 12px; border-radius: 8px; background: #E8F8F5; color: #0E6655; font-size: 13px; font-weight: 500;">
+              <i class="ri-rocket-line"></i> 空间几何
+            </span>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 右侧知识面板 -->
+    <aside class="knowledge-panel">
+      <div class="panel-title"><i class="ri-lightbulb-line"></i> 知识融入提示</div>
+
+      <div class="panel-card panel-card-math">
+        <div class="card-tag">数学</div>
+        <div>设计分数系统时，可以想想<strong>等差数列</strong>——每关分数递增多少合理？</div>
+      </div>
+
+      <div class="panel-card panel-card-chinese">
+        <div class="card-tag">语文</div>
+        <div>角色台词可以练习<strong>人物语言描写</strong>，让每个角色说话风格不一样</div>
+      </div>
+
+      <div class="panel-card panel-card-science">
+        <div class="card-tag">科学</div>
+        <div>太空背景可以融入<strong>太阳系知识</strong>，每个行星一关</div>
+      </div>
+
+      <div class="panel-card panel-card-english">
+        <div class="card-tag">英语</div>
+        <div>游戏界面可以用<strong>双语设计</strong>，技能名称用英文</div>
+      </div>
+
+      <div class="panel-card panel-card-math" style="margin-top: 16px;">
+        <div class="card-tag">数学 · 物理</div>
+        <div>角色跳跃可以用<strong>抛物线</strong>模拟，这就是二次函数的实际应用！</div>
+      </div>
+
+      <div class="panel-card panel-card-science">
+        <div class="card-tag">科学 · 物理</div>
+        <div>陨石碰撞可以用<strong>动量守恒</strong>来设计反弹效果</div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <i class="ri-check-double-line"></i>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // 板块切换
+    function switchSection(el) {
+      document.querySelectorAll('.sidebar-item').forEach(item => item.classList.remove('active'));
+      el.classList.add('active');
+      const section = el.dataset.section;
+      document.querySelectorAll('.page-content').forEach(page => page.classList.remove('active'));
+      const targetPage = document.getElementById('page-' + section);
+      if (targetPage) targetPage.classList.add('active');
+
+      // 更新进度点
+      const sections = ['overview', 'worldview', 'characters', 'rules', 'levels', 'knowledge'];
+      const completedSections = ['overview', 'worldview']; // 已完成的板块
+      const idx = sections.indexOf(section);
+      const dots = document.querySelectorAll('.progress-dot');
+      dots.forEach((dot, i) => {
+        dot.classList.remove('done', 'active');
+        if (i < completedSections.length) dot.classList.add('done');
+        if (i === idx) dot.classList.add('active');
+      });
+
+      // 更新进度
+      const pct = Math.round((completedSections.length / sections.length) * 100);
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressPercent').textContent = pct + '%';
+    }
+
+    // 白板元素选择
+    function selectElement(el) {
+      document.querySelectorAll('.wb-element').forEach(e => e.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    // 白板拖拽
+    let dragEl = null, dragOffsetX = 0, dragOffsetY = 0;
+    document.querySelectorAll('.wb-element').forEach(el => {
+      el.addEventListener('mousedown', (e) => {
+        dragEl = el;
+        const rect = el.getBoundingClientRect();
+        const parentRect = el.parentElement.getBoundingClientRect();
+        dragOffsetX = e.clientX - rect.left;
+        dragOffsetY = e.clientY - rect.top;
+        el.style.zIndex = 10;
+        e.preventDefault();
+      });
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!dragEl) return;
+      const parentRect = dragEl.parentElement.getBoundingClientRect();
+      let x = e.clientX - parentRect.left - dragOffsetX;
+      let y = e.clientY - parentRect.top - dragOffsetY;
+      x = Math.max(0, Math.min(x, parentRect.width - dragEl.offsetWidth));
+      y = Math.max(0, Math.min(y, parentRect.height - dragEl.offsetHeight));
+      dragEl.style.left = x + 'px';
+      dragEl.style.top = y + 'px';
+      // 更新路径
+      const pathEl = document.querySelector('.wb-path');
+      if (pathEl) {
+        const startEl = document.querySelector('.wb-start');
+        const endEl = document.querySelector('.wb-end');
+        if (startEl && endEl) {
+          const sx = startEl.offsetLeft + startEl.offsetWidth / 2;
+          const sy = startEl.offsetTop + startEl.offsetHeight / 2;
+          const ex = endEl.offsetLeft + endEl.offsetWidth / 2;
+          const ey = endEl.offsetTop + endEl.offsetHeight / 2;
+          pathEl.style.left = sx + 'px';
+          pathEl.style.top = (sy - 1) + 'px';
+          pathEl.style.width = (ex - sx) + 'px';
+        }
+      }
+    });
+    document.addEventListener('mouseup', () => {
+      if (dragEl) {
+        dragEl.style.zIndex = '';
+        dragEl = null;
+      }
+    });
+
+    // Toast
+    let toastTimer;
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // 白板工具切换
+    document.querySelectorAll('.wb-tool').forEach(tool => {
+      tool.addEventListener('click', () => {
+        tool.parentElement.querySelectorAll('.wb-tool').forEach(t => t.classList.remove('active'));
+        tool.classList.add('active');
+      });
+    });
+
+    // 初始化进度
+    switchSection(document.querySelector('.sidebar-item[data-section="overview"]'));
+  </script>
+
+</body>
+</html>
