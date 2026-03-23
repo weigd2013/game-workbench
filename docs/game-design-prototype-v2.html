@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>游戏策划模块 - 优化原型 v2</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F8F9FE;
+      color: #2D3436;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ===== CSS 变量设计令牌 ===== */
+    :root {
+      /* 主色系 */
+      --color-primary-100: #F0EEFF;
+      --color-primary-200: #E1DEFF;
+      --color-primary-500: #6C5CE7;
+      --color-primary-600: #5B4ED6;
+      --color-primary-700: #4A3FC5;
+      --color-primary-900: #2D2673;
+      
+      /* 辅助色 */
+      --color-secondary-100: #F8F9FE;
+      --color-secondary-200: #E8E8F0;
+      --color-secondary-500: #636E72;
+      --color-secondary-700: #2D3436;
+      
+      /* 语义色 */
+      --color-success: #00B894;
+      --color-success-light: #E8F8F5;
+      --color-warning: #FDCB6E;
+      --color-warning-light: #FFF9E6;
+      --color-error: #E17055;
+      --color-error-light: #FFE8E8;
+      --color-info: #74B9FF;
+      --color-info-light: #E8F4FD;
+      
+      /* 间距 */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-12: 48px;
+      
+      /* 字体 */
+      --font-size-xs: 11px;
+      --font-size-sm: 13px;
+      --font-size-base: 14px;
+      --font-size-lg: 16px;
+      --font-size-xl: 18px;
+      --font-size-2xl: 20px;
+      --font-size-3xl: 22px;
+      --font-size-4xl: 28px;
+      
+      /* 圆角 */
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+      
+      /* 阴影 */
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+      --shadow-glow: 0 0 0 3px rgba(108,92,231,0.1);
+      
+      /* 过渡 */
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.3s ease;
+      --transition-slow: 0.5s ease;
+    }
+
+    /* ===== 顶部导航 ===== */
+    .top-nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 56px;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--color-secondary-200);
+      display: flex; align-items: center;
+      padding: 0 var(--space-6);
+      z-index: 100;
+      gap: var(--space-8);
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: var(--space-2);
+      font-weight: 700; font-size: var(--font-size-xl);
+      color: var(--color-primary-500);
+      flex-shrink: 0;
+    }
+    .nav-logo i { font-size: 24px; }
+    
+    /* 项目选择器 */
+    .nav-project-selector {
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      background: var(--color-primary-100);
+      color: var(--color-primary-500);
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .nav-project-selector:hover {
+      background: var(--color-primary-200);
+    }
+    
+    .nav-tabs {
+      display: flex; gap: var(--space-1);
+    }
+    .nav-tab {
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-base);
+      font-weight: 500;
+      color: var(--color-secondary-500);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: flex; align-items: center; gap: var(--space-2);
+      border: none; background: none;
+    }
+    .nav-tab:hover { 
+      background: var(--color-primary-100); 
+      color: var(--color-primary-500); 
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, var(--color-primary-500), #A29BFE);
+      color: white;
+      box-shadow: var(--shadow-md), 0 2px 8px rgba(108,92,231,0.3);
+    }
+    .nav-tab i { font-size: var(--font-size-lg); }
+    
+    .nav-right {
+      margin-left: auto;
+      display: flex; align-items: center; gap: var(--space-3);
+    }
+    .nav-user {
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .nav-avatar {
+      width: 28px; height: 28px; border-radius: var(--radius-full);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--font-size-xs); color: white; font-weight: 600;
+    }
+    .avatar-dad { background: linear-gradient(135deg, var(--color-primary-500), #A29BFE); }
+    .avatar-kid { background: linear-gradient(135deg, var(--color-success), #55EFC4); }
+    
+    /* 全局操作 */
+    .nav-actions {
+      display: flex; gap: var(--space-2);
+    }
+    .nav-action-btn {
+      width: 36px; height: 36px;
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--color-secondary-500);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      border: none; background: none;
+      font-size: var(--font-size-lg);
+    }
+    .nav-action-btn:hover {
+      background: var(--color-secondary-100);
+      color: var(--color-secondary-700);
+    }
+
+    /* ===== 进度条 ===== */
+    .progress-bar-wrapper {
+      position: fixed; top: 56px; left: 0; right: 0;
+      height: 44px;
+      background: white;
+      border-bottom: 1px solid var(--color-secondary-200);
+      display: flex; align-items: center;
+      padding: 0 var(--space-6);
+      gap: var(--space-3);
+      z-index: 99;
+    }
+    .progress-label {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--color-secondary-500);
+      flex-shrink: 0;
+    }
+    .progress-track {
+      flex: 1; max-width: 400px;
+      height: 8px;
+      background: var(--color-secondary-200);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      background: linear-gradient(90deg, var(--color-primary-500), var(--color-success));
+      transition: width 0.6s ease;
+      position: relative;
+    }
+    .progress-fill::after {
+      content: '';
+      position: absolute; top: 0; right: 0;
+      width: 20px; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer {
+      0% { opacity: 0; }
+      50% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .progress-percent {
+      font-size: var(--font-size-sm);
+      font-weight: 700;
+      color: var(--color-primary-500);
+      min-width: 40px;
+    }
+    .progress-sections {
+      display: flex; gap: var(--space-2);
+      margin-left: auto;
+    }
+    .progress-dot {
+      width: 10px; height: 10px;
+      border-radius: var(--radius-full);
+      border: 2px solid var(--color-secondary-200);
+      transition: all var(--transition-normal);
+      cursor: pointer;
+    }
+    .progress-dot:hover {
+      transform: scale(1.2);
+    }
+    .progress-dot.done {
+      background: var(--color-success);
+      border-color: var(--color-success);
+      box-shadow: 0 0 6px rgba(0,184,148,0.4);
+    }
+    .progress-dot.active {
+      border-color: var(--color-primary-500);
+      animation: pulse-dot 1.5s infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(108,92,231,0.3); }
+      50% { box-shadow: 0 0 0 6px rgba(108,92,231,0); }
+    }
+    
+    /* 自动保存状态 */
+    .save-status {
+      display: flex; align-items: center; gap: var(--space-1);
+      font-size: var(--font-size-xs);
+      color: var(--color-success);
+      padding: var(--space-1) var(--space-2);
+      background: var(--color-success-light);
+      border-radius: var(--radius-sm);
+    }
+    .save-status i { font-size: 12px; }
+
+    /* ===== 主布局 ===== */
+    .main-layout {
+      position: fixed;
+      top: 100px; left: 0; right: 0; bottom: 0;
+      display: flex;
+    }
+
+    /* ===== 左侧导航 ===== */
+    .sidebar {
+      width: 240px;
+      background: white;
+      border-right: 1px solid var(--color-secondary-200);
+      padding: var(--space-4) var(--space-3);
+      overflow-y: auto;
+      flex-shrink: 0;
+      transition: transform var(--transition-normal);
+    }
+    .sidebar.collapsed {
+      transform: translateX(-240px);
+    }
+    .sidebar-title {
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #B2BEC3;
+      padding: var(--space-2) var(--space-3);
+      margin-bottom: var(--space-1);
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px var(--space-3);
+      border-radius: var(--radius-lg);
+      font-size: var(--font-size-base);
+      font-weight: 500;
+      color: var(--color-secondary-500);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      margin-bottom: 2px;
+      position: relative;
+    }
+    .sidebar-item:hover { 
+      background: var(--color-secondary-100); 
+      color: var(--color-secondary-700); 
+    }
+    .sidebar-item.active {
+      background: linear-gradient(135deg, rgba(108,92,231,0.08), rgba(162,155,254,0.08));
+      color: var(--color-primary-500);
+      font-weight: 600;
+    }
+    .sidebar-item.active::before {
+      content: '';
+      position: absolute; left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 3px; height: 24px;
+      background: var(--color-primary-500);
+      border-radius: 3px;
+    }
+    .sidebar-item i { font-size: var(--font-size-lg); width: 20px; text-align: center; }
+    .sidebar-item .item-badge {
+      margin-left: auto;
+      font-size: var(--font-size-xs);
+      padding: 2px var(--space-2);
+      border-radius: var(--radius-full);
+      background: var(--color-secondary-200);
+      color: var(--color-secondary-500);
+    }
+    .sidebar-item.active .item-badge {
+      background: rgba(108,92,231,0.15);
+      color: var(--color-primary-500);
+    }
+    .sidebar-divider {
+      height: 1px;
+      background: var(--color-secondary-200);
+      margin: var(--space-3) var(--space-2);
+    }
+    .sidebar-hint {
+      padding: var(--space-3);
+      background: linear-gradient(135deg, var(--color-warning-light), #FFF3CD);
+      border-radius: var(--radius-lg);
+      margin-top: var(--space-4);
+    }
+    .sidebar-hint p {
+      font-size: var(--font-size-sm);
+      color: #856404;
+      line-height: 1.6;
+    }
+
+    /* ===== 右侧编辑区 ===== */
+    .editor-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-6) var(--space-8);
+      position: relative;
+    }
+    .editor-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: var(--space-6);
+    }
+    .editor-title {
+      font-size: var(--font-size-3xl);
+      font-weight: 700;
+      color: var(--color-secondary-700);
+    }
+    .editor-subtitle {
+      font-size: var(--font-size-sm);
+      color: var(--color-secondary-500);
+      margin-top: 2px;
+    }
+    .editor-actions {
+      display: flex; gap: var(--space-2);
+    }
+    .btn {
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all var(--transition-fast);
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--color-primary-500), #A29BFE);
+      color: white;
+      box-shadow: var(--shadow-md), 0 2px 8px rgba(108,92,231,0.3);
+    }
+    .btn-primary:hover { 
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-lg), 0 4px 12px rgba(108,92,231,0.4);
+    }
+    .btn-ghost {
+      background: var(--color-secondary-100);
+      color: var(--color-secondary-500);
+    }
+    .btn-ghost:hover { background: var(--color-secondary-200); }
+
+    /* ===== BlockNote 风格块编辑器 ===== */
+    .block-editor {
+      max-width: 800px;
+    }
+    .block {
+      position: relative;
+      padding: 6px var(--space-2);
+      margin: 2px 0;
+      border-radius: var(--radius-sm);
+      transition: background var(--transition-fast);
+      min-height: 32px;
+    }
+    .block:hover { background: var(--color-secondary-100); }
+    .block-add {
+      position: absolute; left: -28px; top: 50%;
+      transform: translateY(-50%);
+      width: 24px; height: 24px;
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #B2BEC3;
+      opacity: 0; transition: opacity var(--transition-fast);
+      font-size: var(--font-size-lg);
+    }
+    .block:hover .block-add { opacity: 1; }
+    .block-add:hover { background: var(--color-secondary-200); color: var(--color-primary-500); }
+    .block-handle {
+      position: absolute; left: -28px; top: 50%;
+      transform: translateY(-50%);
+      width: 24px; height: 24px;
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: grab; color: #B2BEC3;
+      opacity: 0; transition: opacity var(--transition-fast);
+      font-size: var(--font-size-base);
+    }
+    .block:hover .block-handle { opacity: 1; }
+
+    /* 块类型样式 */
+    .block-h1 {
+      font-size: var(--font-size-4xl);
+      font-weight: 700;
+      color: var(--color-secondary-700);
+      padding: var(--space-2);
+      margin-top: var(--space-3);
+    }
+    .block-h2 {
+      font-size: var(--font-size-2xl);
+      font-weight: 600;
+      color: var(--color-secondary-700);
+      padding: 6px var(--space-2);
+      margin-top: var(--space-2);
+    }
+    .block-h3 {
+      font-size: var(--font-size-lg);
+      font-weight: 600;
+      color: var(--color-secondary-500);
+      padding: var(--space-1) var(--space-2);
+      margin-top: 6px;
+    }
+    .block-text {
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--color-secondary-700);
+    }
+    .block-bullet {
+      display: flex; align-items: flex-start; gap: var(--space-2);
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--color-secondary-700);
+    }
+    .block-bullet::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: var(--radius-full);
+      background: var(--color-primary-500);
+      margin-top: 9px;
+      flex-shrink: 0;
+    }
+    .block-numbered {
+      display: flex; align-items: flex-start; gap: var(--space-2);
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--color-secondary-700);
+    }
+    .block-numbered .num {
+      color: var(--color-primary-500);
+      font-weight: 600;
+      flex-shrink: 0;
+      min-width: 20px;
+    }
+
+    /* 占位符 - 默认显示快捷选项 */
+    .block-placeholder {
+      padding: var(--space-4);
+      background: white;
+      border: 2px dashed var(--color-secondary-200);
+      border-radius: var(--radius-lg);
+      color: var(--color-secondary-500);
+      cursor: text;
+      transition: all var(--transition-fast);
+    }
+    .block-placeholder:hover {
+      border-color: var(--color-primary-500);
+      background: var(--color-primary-100);
+    }
+    .block-placeholder-content {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+    .placeholder-label {
+      font-size: var(--font-size-sm);
+      color: var(--color-secondary-500);
+      margin-bottom: var(--space-2);
+    }
+    .quick-actions {
+      display: flex;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+    .quick-action-btn {
+      display: flex;
+      align-items: center; gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      background: white;
+      border: 1px solid var(--color-secondary-200);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      color: var(--color-secondary-700);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .quick-action-btn:hover {
+      border-color: var(--color-primary-500);
+      color: var(--color-primary-500);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+    .quick-action-btn i {
+      font-size: var(--font-size-lg);
+    }
+
+    /* 斜杠菜单 */
+    .slash-menu {
+      position: absolute;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg), 0 2px 8px rgba(0,0,0,0.04);
+      border: 1px solid var(--color-secondary-200);
+      padding: var(--space-2);
+      width: 280px;
+      z-index: 200;
+      display: none;
+      animation: slideUp var(--transition-fast);
+    }
+    .slash-menu.show { display: block; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slash-menu-label {
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      color: #B2BEC3;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 6px var(--space-2);
+    }
+    .slash-menu-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: var(--space-2) 10px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      font-size: var(--font-size-base);
+      color: var(--color-secondary-700);
+    }
+    .slash-menu-item:hover { background: var(--color-primary-100); }
+    .slash-menu-item.selected { background: var(--color-primary-100); }
+    .slash-icon {
+      width: 36px; height: 36px;
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--font-size-lg);
+      flex-shrink: 0;
+    }
+    .slash-icon.heading { background: var(--color-primary-100); color: var(--color-primary-500); }
+    .slash-icon.text { background: var(--color-success-light); color: var(--color-success); }
+    .slash-icon.list { background: var(--color-warning-light); color: var(--color-warning); }
+    .slash-icon.card { background: var(--color-error-light); color: var(--color-error); }
+    .slash-icon.image { background: var(--color-info-light); color: var(--color-info); }
+    .slash-icon.whiteboard { background: #F5E6FF; color: #A29BFE; }
+    .slash-info { flex: 1; }
+    .slash-info .name { font-weight: 500; font-size: var(--font-size-base); }
+    .slash-info .desc { font-size: var(--font-size-sm); color: #B2BEC3; }
+
+    /* ===== 角色卡片 - 支持原地展开 ===== */
+    .character-card {
+      border: 2px solid var(--color-secondary-200);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      margin: var(--space-4) 0;
+      transition: all var(--transition-normal);
+      background: white;
+    }
+    .character-card:hover {
+      border-color: #A29BFE;
+      box-shadow: var(--shadow-md), 0 4px 20px rgba(108,92,231,0.12);
+    }
+    .character-card.editing {
+      border-color: var(--color-primary-500);
+      box-shadow: var(--shadow-glow);
+    }
+    .character-card-header {
+      padding: var(--space-4) var(--space-5);
+      display: flex; align-items: center; gap: var(--space-3);
+      border-bottom: 1px solid #F0F0F5;
+      background: linear-gradient(135deg, rgba(255,255,255,1), rgba(248,249,254,1));
+      cursor: pointer;
+    }
+    .character-card.editing .character-card-header {
+      background: var(--color-primary-100);
+    }
+    .character-avatar {
+      width: 48px; height: 48px;
+      border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .avatar-hero { background: linear-gradient(135deg, var(--color-primary-500), #A29BFE); }
+    .avatar-enemy { background: linear-gradient(135deg, var(--color-error), #FAB1A0); }
+    .avatar-npc { background: linear-gradient(135deg, var(--color-success), #55EFC4); }
+    .character-name {
+      font-size: var(--font-size-lg);
+      font-weight: 600;
+      color: var(--color-secondary-700);
+    }
+    .character-type {
+      font-size: var(--font-size-xs);
+      padding: 2px var(--space-2);
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    .type-hero { background: rgba(108,92,231,0.1); color: var(--color-primary-500); }
+    .type-enemy { background: rgba(225,112,85,0.1); color: var(--color-error); }
+    .type-npc { background: rgba(0,184,148,0.1); color: var(--color-success); }
+    .character-card-body {
+      padding: var(--space-4) var(--space-5);
+      display: none;
+    }
+    .character-card.editing .character-card-body {
+      display: block;
+      animation: expandDown var(--transition-normal);
+    }
+    @keyframes expandDown {
+      from { opacity: 0; max-height: 0; }
+      to { opacity: 1; max-height: 1000px; }
+    }
+    .character-field {
+      display: flex; gap: var(--space-2);
+      margin-bottom: var(--space-2);
+      align-items: flex-start;
+    }
+    .character-field-label {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--color-primary-500);
+      min-width: 80px;
+      flex-shrink: 0;
+      padding-top: 1px;
+    }
+    .character-field-value {
+      font-size: var(--font-size-base);
+      color: var(--color-secondary-700);
+      line-height: 1.6;
+    }
+    .character-field-value.empty {
+      color: #B2BEC3;
+      font-style: italic;
+    }
+    
+    /* 编辑表单样式 */
+    .character-edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+    .form-label {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--color-secondary-500);
+    }
+    .form-input {
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-secondary-200);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-base);
+      font-family: inherit;
+      color: var(--color-secondary-700);
+      transition: all var(--transition-fast);
+      resize: vertical;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--color-primary-500);
+      box-shadow: var(--shadow-glow);
+    }
+    .form-input::placeholder {
+      color: #B2BEC3;
+    }
+    .form-actions {
+      display: flex;
+      gap: var(--space-2);
+      margin-top: var(--space-2);
+    }
+    .form-btn {
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .form-btn-save {
+      background: var(--color-primary-500);
+      color: white;
+    }
+    .form-btn-save:hover { background: var(--color-primary-600); }
+    .form-btn-cancel {
+      background: var(--color-secondary-100);
+      color: var(--color-secondary-500);
+    }
+    .form-btn-cancel:hover { background: var(--color-secondary-200); }
+
+    /* ===== Excalidraw 风格白板 - 左侧拖拽面板 ===== */
+    .whiteboard-container {
+      border: 2px solid var(--color-secondary-200);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      margin: var(--space-4) 0;
+      background: #FEFEFE;
+      position: relative;
+      display: flex;
+      height: 500px;
+    }
+    
+    /* 左侧元素面板 */
+    .whiteboard-elements-panel {
+      width: 140px;
+      background: #FAFAFE;
+      border-right: 1px solid var(--color-secondary-200);
+      padding: var(--space-3);
+      overflow-y: auto;
+    }
+    .elements-panel-title {
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      color: var(--color-secondary-500);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: var(--space-3);
+    }
+    .element-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-1);
+      padding: var(--space-3);
+      background: white;
+      border: 2px solid var(--color-secondary-200);
+      border-radius: var(--radius-lg);
+      margin-bottom: var(--space-2);
+      cursor: grab;
+      transition: all var(--transition-fast);
+    }
+    .element-item:hover {
+      border-color: var(--color-primary-500);
+      transform: translateX(2px);
+      box-shadow: var(--shadow-sm);
+    }
+    .element-item:active {
+      cursor: grabbing;
+      transform: scale(0.95);
+    }
+    .element-icon {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .element-icon.start {
+      background: var(--color-success-light);
+      border-radius: var(--radius-full);
+    }
+    .element-icon.end {
+      background: var(--color-error-light);
+      border-radius: var(--radius-full);
+    }
+    .element-icon.obstacle {
+      background: var(--color-secondary-100);
+      border-radius: 4px;
+    }
+    .element-icon.item {
+      background: var(--color-warning-light);
+      border-radius: var(--radius-full);
+    }
+    .element-label {
+      font-size: var(--font-size-xs);
+      font-weight: 500;
+      color: var(--color-secondary-700);
+    }
+    
+    /* 白板主区域 */
+    .whiteboard-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .whiteboard-toolbar {
+      display: flex; align-items: center; gap: var(--space-1);
+      padding: var(--space-2) var(--space-3);
+      background: #FAFAFE;
+      border-bottom: 1px solid var(--color-secondary-200);
+    }
+    .wb-tool {
+      width: 34px; height: 34px;
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--color-secondary-500);
+      transition: all var(--transition-fast);
+      border: none; background: none;
+      font-size: var(--font-size-lg);
+    }
+    .wb-tool:hover { background: var(--color-primary-100); color: var(--color-primary-500); }
+    .wb-tool.active { background: var(--color-primary-500); color: white; }
+    .wb-divider { width: 1px; height: 24px; background: var(--color-secondary-200); margin: 0 var(--space-1); }
+    .whiteboard-canvas-area {
+      flex: 1;
+      position: relative;
+      cursor: crosshair;
+      background-image: radial-gradient(circle, var(--color-secondary-200) 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow: hidden;
+    }
+    .wb-element {
+      position: absolute;
+      border: 2px solid;
+      border-radius: 4px;
+      cursor: move;
+      transition: box-shadow var(--transition-fast);
+    }
+    .wb-element:hover {
+      box-shadow: var(--shadow-md);
+    }
+    .wb-element.selected {
+      box-shadow: 0 0 0 2px var(--color-primary-500);
+    }
+    .wb-element-label {
+      position: absolute;
+      top: -20px; left: 50%;
+      transform: translateX(-50%);
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      white-space: nowrap;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: white;
+      box-shadow: var(--shadow-sm);
+    }
+    .wb-start { 
+      border-color: var(--color-success);
+      background: rgba(0,184,148,0.08);
+      width: 50px; height: 50px;
+      left: 40px; top: 160px;
+      border-radius: var(--radius-full);
+    }
+    .wb-end { 
+      border-color: var(--color-error);
+      background: rgba(225,112,85,0.08);
+      width: 50px; height: 50px;
+      right: 60px; top: 160px;
+      border-radius: var(--radius-full);
+    }
+    .wb-obstacle { 
+      border-color: var(--color-secondary-500);
+      background: rgba(99,110,114,0.06);
+      width: 60px; height: 60px;
+      left: 200px; top: 100px;
+    }
+    .wb-obstacle-2 { 
+      border-color: var(--color-secondary-500);
+      background: rgba(99,110,114,0.06);
+      width: 40px; height: 80px;
+      left: 320px; top: 200px;
+    }
+    .wb-obstacle-3 { 
+      border-color: var(--color-secondary-500);
+      background: rgba(99,110,114,0.06);
+      width: 80px; height: 40px;
+      left: 420px; top: 120px;
+    }
+    .wb-item { 
+      border-color: var(--color-warning);
+      background: rgba(253,203,110,0.08);
+      width: 36px; height: 36px;
+      left: 160px; top: 220px;
+      border-radius: var(--radius-full);
+    }
+    .wb-item-2 { 
+      border-color: var(--color-info);
+      background: rgba(116,185,255,0.08);
+      width: 36px; height: 36px;
+      left: 370px; top: 300px;
+      border-radius: var(--radius-full);
+    }
+    .wb-path {
+      position: absolute;
+      top: 183px; left: 90px;
+      width: 500px; height: 2px;
+      border: none;
+      border-top: 2px dashed #A29BFE;
+      pointer-events: none;
+    }
+    .wb-hint {
+      position: absolute; bottom: var(--space-3); right: var(--space-4);
+      font-size: var(--font-size-sm);
+      color: #B2BEC3;
+      display: flex; align-items: center; gap: var(--space-1);
+      background: rgba(255,255,255,0.9);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+    }
+    
+    /* 白板全屏模式 */
+    .whiteboard-fullscreen {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 1000;
+      height: 100vh;
+      border-radius: 0;
+    }
+
+    /* ===== 知识融入卡片 - 智能触发 ===== */
+    .knowledge-tip {
+      margin: var(--space-6) 0;
+      background: linear-gradient(135deg, var(--color-warning-light), #FFF3CD);
+      border-radius: var(--radius-lg);
+      border: 1px solid #FFEaa7;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all var(--transition-normal);
+      display: none;
+    }
+    .knowledge-tip.show {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+      animation: tipFadeIn var(--transition-slow);
+    }
+    @keyframes tipFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .knowledge-tip-header {
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: var(--space-3) var(--space-4);
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: #856404;
+    }
+    .knowledge-tip-body {
+      padding: 0 var(--space-4) var(--space-4);
+    }
+    .knowledge-tip-content {
+      font-size: var(--font-size-base);
+      line-height: 1.7;
+      color: #6D4C00;
+    }
+    .knowledge-tip-formula {
+      display: inline-block;
+      padding: var(--space-1) 10px;
+      border-radius: var(--radius-md);
+      background: rgba(108,92,231,0.1);
+      font-family: 'Courier New', monospace;
+      font-size: var(--font-size-sm);
+      color: var(--color-primary-500);
+      margin: var(--space-1) 0;
+    }
+    .knowledge-tip-actions {
+      display: flex; gap: var(--space-2);
+      margin-top: var(--space-3);
+    }
+    .knowledge-tip-btn {
+      padding: 6px 14px;
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all var(--transition-fast);
+    }
+    .tip-btn-accept {
+      background: var(--color-success);
+      color: white;
+    }
+    .tip-btn-accept:hover { background: #00A381; }
+    .tip-btn-dismiss {
+      background: transparent;
+      color: #856404;
+    }
+    .tip-btn-dismiss:hover { background: rgba(133,100,4,0.08); }
+
+    /* ===== 浮动知识卡片 ===== */
+    .floating-knowledge {
+      position: fixed;
+      right: var(--space-6);
+      top: 50%;
+      transform: translateY(-50%);
+      width: 280px;
+      background: white;
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--color-secondary-200);
+      z-index: 90;
+      transition: all var(--transition-normal);
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .floating-knowledge.collapsed {
+      width: 48px;
+      max-height: 48px;
+      border-radius: var(--radius-full);
+    }
+    .floating-knowledge-header {
+      padding: var(--space-3) var(--space-4);
+      background: linear-gradient(135deg, var(--color-primary-500), #A29BFE);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .floating-knowledge.collapsed .floating-knowledge-header {
+      padding: var(--space-3);
+      justify-content: center;
+    }
+    .floating-knowledge-title {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .floating-knowledge.collapsed .floating-knowledge-title span {
+      display: none;
+    }
+    .floating-knowledge-body {
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    .floating-knowledge.collapsed .floating-knowledge-body {
+      display: none;
+    }
+    .knowledge-item {
+      padding: var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      line-height: 1.6;
+      cursor: pointer;
+      transition: transform var(--transition-fast);
+    }
+    .knowledge-item:hover {
+      transform: translateX(2px);
+    }
+    .knowledge-item-math {
+      background: linear-gradient(135deg, var(--color-info-light), #D6EAF8);
+      color: #1B4F72;
+    }
+    .knowledge-item-chinese {
+      background: linear-gradient(135deg, #FDE8E8, #FADBD8);
+      color: #78281F;
+    }
+    .knowledge-item-science {
+      background: linear-gradient(135deg, var(--color-success-light), #D1F2EB);
+      color: #0E6655;
+    }
+    .knowledge-item-english {
+      background: linear-gradient(135deg, #F5E6FF, #EBDEF0);
+      color: #6C3483;
+    }
+    .knowledge-item .item-tag {
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: var(--space-1);
+      display: block;
+    }
+
+    /* ===== 添加角色按钮 ===== */
+    .add-character-btn {
+      border: 2px dashed #D5D5E8;
+      border-radius: var(--radius-xl);
+      padding: var(--space-6);
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      color: #B2BEC3;
+      margin-top: var(--space-3);
+    }
+    .add-character-btn:hover {
+      border-color: #A29BFE;
+      color: var(--color-primary-500);
+      background: rgba(108,92,231,0.02);
+    }
+    .add-character-btn i {
+      font-size: 28px;
+      display: block;
+      margin-bottom: var(--space-2);
+    }
+    .add-character-btn span {
+      font-size: var(--font-size-base);
+      font-weight: 500;
+    }
+
+    /* ===== Toast ===== */
+    .toast {
+      position: fixed; bottom: var(--space-6); right: var(--space-6);
+      padding: var(--space-3) var(--space-5);
+      background: var(--color-secondary-700);
+      color: white;
+      border-radius: var(--radius-lg);
+      font-size: var(--font-size-base);
+      box-shadow: var(--shadow-lg), 0 8px 24px rgba(0,0,0,0.2);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all var(--transition-normal);
+      z-index: 999;
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast i { color: var(--color-success); }
+
+    /* 滚动条美化 */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D5D5E8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #B2BEC3; }
+
+    /* 页面内容区切换 */
+    .page-content { display: none; }
+    .page-content.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <nav class="top-nav">
+    <div class="nav-logo">
+      <i class="ri-gamepad-line"></i>
+      GameBench
+    </div>
+    
+    <!-- 项目选择器 -->
+    <div class="nav-project-selector" onclick="showToast('项目选择器 - 开发中')">
+      <i class="ri-folder-game-line"></i>
+      <span>太空冒险</span>
+      <i class="ri-arrow-down-s-line"></i>
+    </div>
+    
+    <!-- 模块导航 -->
+    <div class="nav-tabs">
+      <button class="nav-tab" onclick="showToast('项目看板 - 开发中')">
+        <i class="ri-layout-column-line"></i>
+        <span>项目看板</span>
+      </button>
+      <button class="nav-tab active">
+        <i class="ri-lightbulb-line"></i>
+        <span>游戏策划</span>
+      </button>
+      <button class="nav-tab" onclick="showToast('游戏工坊 - 开发中')">
+        <i class="ri-tools-line"></i>
+        <span>游戏工坊</span>
+      </button>
+      <button class="nav-tab" onclick="showToast('迭代记录 - 开发中')">
+        <i class="ri-history-line"></i>
+        <span>迭代记录</span>
+      </button>
+    </div>
+    
+    <!-- 全局操作 -->
+    <div class="nav-right">
+      <div class="nav-actions">
+        <button class="nav-action-btn" title="导入" onclick="showToast('导入功能 - 开发中')">
+          <i class="ri-upload-2-line"></i>
+        </button>
+        <button class="nav-action-btn" title="导出" onclick="showToast('导出功能 - 开发中')">
+          <i class="ri-download-2-line"></i>
+        </button>
+        <button class="nav-action-btn" title="设置" onclick="showToast('设置 - 开发中')">
+          <i class="ri-settings-3-line"></i>
+        </button>
+      </div>
+      <div class="nav-user">
+        <div class="nav-avatar avatar-dad">爸</div>
+        <div class="nav-avatar avatar-kid">仔</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 进度条 -->
+  <div class="progress-bar-wrapper">
+    <span class="progress-label">策划进度</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width: 33%"></div>
+    </div>
+    <span class="progress-percent" id="progressPercent">33%</span>
+    
+    <div class="progress-sections">
+      <div class="progress-dot done" title="游戏概览"></div>
+      <div class="progress-dot done" title="世界观"></div>
+      <div class="progress-dot active" title="角色设定"></div>
+      <div class="progress-dot" title="游戏规则"></div>
+      <div class="progress-dot" title="关卡设计"></div>
+      <div class="progress-dot" title="知识融入"></div>
+    </div>
+    
+    <div class="save-status">
+      <i class="ri-checkbox-circle-line"></i>
+      <span>已自动保存 12:19</span>
+    </div>
+  </div>
+
+  <!-- 主布局 -->
+  <div class="main-layout">
+
+    <!-- 左侧导航 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-title">策划板块</div>
+      <div class="sidebar-item active" data-section="overview" onclick="switchSection(this)">
+        <i class="ri-game-line"></i>
+        <span>游戏概览</span>
+        <span class="item-badge"><i class="ri-check-line"></i></span>
+      </div>
+      <div class="sidebar-item" data-section="worldview" onclick="switchSection(this)">
+        <i class="ri-earth-line"></i>
+        <span>世界观与故事</span>
+        <span class="item-badge"><i class="ri-check-line"></i></span>
+      </div>
+      <div class="sidebar-item" data-section="characters" onclick="switchSection(this)">
+        <i class="ri-user-star-line"></i>
+        <span>角色设定</span>
+        <span class="item-badge">2</span>
+      </div>
+      <div class="sidebar-item" data-section="rules" onclick="switchSection(this)">
+        <i class="ri-ruler-line"></i>
+        <span>游戏规则</span>
+      </div>
+      <div class="sidebar-item" data-section="levels" onclick="switchSection(this)">
+        <i class="ri-map-2-line"></i>
+        <span>关卡设计</span>
+      </div>
+      <div class="sidebar-item" data-section="knowledge" onclick="switchSection(this)">
+        <i class="ri-book-open-line"></i>
+        <span>知识融入计划</span>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-hint">
+        <p><strong>小贴士：</strong>输入 "/" 可以快速插入不同类型的内容块哦！试试看~</p>
+      </div>
+    </aside>
+
+    <!-- 编辑区 -->
+    <main class="editor-area" id="editorArea">
+
+      <!-- ===== 概览页 ===== -->
+      <div class="page-content active" id="page-overview">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">游戏概览</div>
+            <div class="editor-subtitle">一句话让别人想玩你的游戏</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost"><i class="ri-download-line"></i> 导出</button>
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+        <div class="block-editor">
+          <div class="block block-h1">太空冒险大作战</div>
+          <div class="block block-text" style="color: var(--color-secondary-500); font-size: var(--font-size-sm); margin-bottom: var(--space-3);">
+            <i class="ri-price-tag-3-line" style="margin-right: var(--space-1);"></i> 冒险 · 跑酷 · 太空
+          </div>
+          <div class="block block-h2">一句话描述</div>
+          <div class="block block-text">
+            在遥远的银河系，勇敢的小宇航员需要穿越危险的陨石带，收集能量水晶，拯救被困在暗星空间站的伙伴们！
+          </div>
+          <div class="block block-h2">游戏灵感</div>
+          <div class="block block-bullet">玩了 Jetpack Joyride 后想做一个太空版的</div>
+          <div class="block block-bullet">科学课上刚学了太阳系，想把行星和陨石做进游戏</div>
+          <div class="block block-bullet">想挑战爸爸能不能通关我设计的关卡</div>
+          
+          <!-- 默认显示快捷选项的占位符 -->
+          <div class="block-placeholder" style="margin-top: var(--space-3);">
+            <div class="block-placeholder-content">
+              <div class="placeholder-label">继续添加内容，或选择快捷操作：</div>
+              <div class="quick-actions">
+                <button class="quick-action-btn" onclick="showToast('添加标题块')">
+                  <i class="ri-heading"></i>
+                  <span>标题</span>
+                </button>
+                <button class="quick-action-btn" onclick="showToast('添加列表块')">
+                  <i class="ri-list-check"></i>
+                  <span>列表</span>
+                </button>
+                <button class="quick-action-btn" onclick="switchSection(document.querySelector('[data-section=characters]'))">
+                  <i class="ri-user-star-line"></i>
+                  <span>角色卡片</span>
+                </button>
+                <button class="quick-action-btn" onclick="switchSection(document.querySelector('[data-section=levels]'))">
+                  <i class="ri-map-2-line"></i>
+                  <span>关卡白板</span>
+                </button>
+                <button class="quick-action-btn" onclick="showToast('添加图片')">
+                  <i class="ri-image-line"></i>
+                  <span>图片</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 世界观页 ===== -->
+      <div class="page-content" id="page-worldview">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">世界观与故事</div>
+            <div class="editor-subtitle">你的游戏发生在什么样的世界里？</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost"><i class="ri-download-line"></i> 导出</button>
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+        <div class="block-editor">
+          <div class="block block-h2">故事背景</div>
+          <div class="block block-text">
+            公元 3025 年，人类已经在银河系建立了多个殖民地。但一次太阳风暴击碎了太空电梯，把小宇航员最好的朋友——机器人小奇，困在了暗影空间站里。
+          </div>
+          <div class="block block-text">
+            小宇航员驾驶着改装过的太空摩托，踏上了一场穿越八大行星的冒险旅程。一路上要躲避陨石、对抗太空海盗、解开古老的星际谜题...
+          </div>
+          <div class="block block-h2">核心冲突</div>
+          <div class="block block-text">
+            小宇航员必须在能量水晶耗尽之前找到暗影空间站的坐标密码。每个行星都藏着密码的一个碎片，而太空海盗也在追踪这些碎片...
+          </div>
+          
+          <!-- 智能触发的知识卡片 -->
+          <div class="knowledge-tip" id="worldview-tip">
+            <div class="knowledge-tip-header">
+              <i class="ri-lightbulb-flash-line" style="font-size: var(--font-size-lg);"></i>
+              这个环节可以想想
+            </div>
+            <div class="knowledge-tip-body">
+              <div class="knowledge-tip-content">
+                <strong>语文 · 叙事结构</strong><br>
+                你的故事是不是用了"起承转合"的结构？<br>
+                <span class="knowledge-tip-formula">起（背景）→ 承（发展）→ 转（危机）→ 合（结局）</span><br>
+                试试找出你故事里的"转折点"在哪里！
+              </div>
+              <div class="knowledge-tip-actions">
+                <button class="knowledge-tip-btn tip-btn-accept" onclick="acceptKnowledgeTip('worldview-tip', '叙事结构')">我知道了！已记录</button>
+                <button class="knowledge-tip-btn tip-btn-dismiss" onclick="dismissKnowledgeTip('worldview-tip')">跳过，以后再想</button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="block-placeholder" style="margin-top: var(--space-4);">
+            <div class="block-placeholder-content">
+              <div class="placeholder-label">继续完善你的故事...</div>
+              <div class="quick-actions">
+                <button class="quick-action-btn">
+                  <i class="ri-add-line"></i>
+                  <span>添加转折</span>
+                </button>
+                <button class="quick-action-btn">
+                  <i class="ri-chat-quote-line"></i>
+                  <span>角色对话</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 角色设定页 ===== -->
+      <div class="page-content" id="page-characters">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">角色设定</div>
+            <div class="editor-subtitle">给你的游戏设计有趣的角色吧！</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-primary" onclick="addNewCharacter()"><i class="ri-add-line"></i> 添加角色</button>
+          </div>
+        </div>
+
+        <!-- 角色卡片1 - 可展开编辑 -->
+        <div class="character-card" id="character-1">
+          <div class="character-card-header" onclick="toggleCharacterEdit('character-1')">
+            <div class="character-avatar avatar-hero">🚀</div>
+            <div style="flex:1">
+              <div class="character-name">星仔（小宇航员）</div>
+              <span class="character-type type-hero">主角</span>
+            </div>
+            <div style="font-size: var(--font-size-sm); color: #B2BEC3;">
+              <i class="ri-edit-line"></i> 点击编辑
+            </div>
+          </div>
+          <div class="character-card-body">
+            <div class="character-edit-form">
+              <div class="form-group">
+                <label class="form-label">外观</label>
+                <textarea class="form-input" rows="2" placeholder="描述角色的外观特征...">身穿银白色太空服，头盔上贴着星星贴纸，背包里装着各种小工具</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">性格</label>
+                <textarea class="form-input" rows="2" placeholder="描述角色的性格特点...">勇敢、好奇、有点冒失，遇到困难不放弃</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">特殊能力</label>
+                <textarea class="form-input" rows="2" placeholder="角色有什么特殊技能？">太空摩托漂移、能量护盾（持续3秒）、双倍跳跃</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">口头禅</label>
+                <input type="text" class="form-input" value=""宇宙那么大，我要去看看！"" placeholder="角色经常说的话..." />
+              </div>
+              <div class="form-actions">
+                <button class="form-btn form-btn-save" onclick="saveCharacter('character-1')">
+                  <i class="ri-check-line"></i> 保存
+                </button>
+                <button class="form-btn form-btn-cancel" onclick="cancelCharacterEdit('character-1')">
+                  <i class="ri-close-line"></i> 取消
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 角色卡片2 - 收起状态 -->
+        <div class="character-card" id="character-2">
+          <div class="character-card-header" onclick="toggleCharacterEdit('character-2')">
+            <div class="character-avatar avatar-enemy">🤖</div>
+            <div style="flex:1">
+              <div class="character-name">铁牙船长</div>
+              <span class="character-type type-enemy">反派</span>
+            </div>
+            <div style="font-size: var(--font-size-sm); color: #B2BEC3;">
+              <i class="ri-edit-line"></i> 点击编辑
+            </div>
+          </div>
+          <div class="character-card-body">
+            <div class="character-edit-form">
+              <div class="form-group">
+                <label class="form-label">外观</label>
+                <textarea class="form-input" rows="2">戴着眼罩的太空海盗船长，机械右臂可以变成各种武器</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">性格</label>
+                <textarea class="form-input" rows="2">贪婪、狡猾，但其实是个内心孤独的人</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">特殊能力</label>
+                <textarea class="form-input" rows="2">发射追踪导弹、召唤太空水母干扰、隐身3秒</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">口头禅</label>
+                <input type="text" class="form-input" value=""哈哈哈！水晶是我的！"" />
+              </div>
+              <div class="form-actions">
+                <button class="form-btn form-btn-save" onclick="saveCharacter('character-2')">
+                  <i class="ri-check-line"></i> 保存
+                </button>
+                <button class="form-btn form-btn-cancel" onclick="cancelCharacterEdit('character-2')">
+                  <i class="ri-close-line"></i> 取消
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="add-character-btn" onclick="addNewCharacter()">
+          <i class="ri-user-add-line"></i>
+          <span>添加新角色</span>
+        </div>
+
+        <!-- 智能触发的知识卡片 -->
+        <div class="knowledge-tip" id="character-tip" style="margin-top: var(--space-6);">
+          <div class="knowledge-tip-header">
+            <i class="ri-lightbulb-flash-line" style="font-size: var(--font-size-lg);"></i>
+            这个环节可以想想
+          </div>
+          <div class="knowledge-tip-body">
+            <div class="knowledge-tip-content">
+              <strong>语文 · 人物描写</strong><br>
+              你用了哪些方法来描写角色？<br>
+              外貌描写 + 语言描写 + 动作描写 + 心理描写 = 鲜活的人物！<br>
+              试着给铁牙船长加一段心理描写，想想他为什么会变成坏蛋？
+            </div>
+            <div class="knowledge-tip-actions">
+              <button class="knowledge-tip-btn tip-btn-accept" onclick="acceptKnowledgeTip('character-tip', '人物描写')">我知道了！已记录</button>
+              <button class="knowledge-tip-btn tip-btn-dismiss" onclick="dismissKnowledgeTip('character-tip')">跳过，以后再想</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 游戏规则页 ===== -->
+      <div class="page-content" id="page-rules">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">游戏规则</div>
+            <div class="editor-subtitle">怎么玩？怎么赢？怎么输？</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost"><i class="ri-download-line"></i> 导出</button>
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+        <div class="block-editor">
+          <div class="block block-h2">核心玩法</div>
+          <div class="block block-numbered"><span class="num">1.</span> 星仔骑着太空摩托，从左往右自动前进</div>
+          <div class="block block-numbered"><span class="num">2.</span> 点击屏幕上移（松手下落），躲避陨石和敌人</div>
+          <div class="block block-numbered"><span class="num">3.</span> 收集蓝色水晶加分，收集金色水晶解锁技能</div>
+          <div class="block block-numbered"><span class="num">4.</span> 每关到达终点旗帜即通关</div>
+          <div class="block block-h2">胜利条件</div>
+          <div class="block block-text">到达每关终点并收集至少 60% 的水晶</div>
+          <div class="block block-h2">失败条件</div>
+          <div class="block block-bullet">撞到 3 次陨石/敌人，能量耗尽</div>
+          <div class="block block-bullet">掉出屏幕底部</div>
+          <div class="block block-h2">计分规则</div>
+          <div class="block block-bullet">蓝色水晶：每个 +100 分</div>
+          <div class="block block-bullet">金色水晶：每个 +500 分，积攒 3 个解锁随机技能</div>
+          <div class="block block-bullet">剩余生命值奖励：每 1 点生命 +200 分</div>
+          <div class="block block-bullet">通关时间奖励：越快越多，每快 1 秒 +50 分</div>
+
+          <div class="knowledge-tip" id="rules-tip">
+            <div class="knowledge-tip-header">
+              <i class="ri-lightbulb-flash-line" style="font-size: var(--font-size-lg);"></i>
+              这个环节可以想想
+            </div>
+            <div class="knowledge-tip-body">
+              <div class="knowledge-tip-content">
+                <strong>数学 · 概率与统计</strong><br>
+                你设计了一个"积攒 3 个金色水晶解锁随机技能"的规则。<br>
+                如果一关有 5 个金色水晶，收集到恰好 3 个的概率是多少？<br>
+                <span class="knowledge-tip-formula">C(5,3) / 2^5 = 10/32 = 31.25%</span><br>
+                这就是数学中的组合概率！
+              </div>
+              <div class="knowledge-tip-actions">
+                <button class="knowledge-tip-btn tip-btn-accept" onclick="acceptKnowledgeTip('rules-tip', '概率与统计')">我知道了！已记录</button>
+                <button class="knowledge-tip-btn tip-btn-dismiss" onclick="dismissKnowledgeTip('rules-tip')">跳过，以后再想</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 关卡设计页 ===== -->
+      <div class="page-content" id="page-levels">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">关卡设计</div>
+            <div class="editor-subtitle">在画板上设计你的关卡布局</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-ghost"><i class="ri-add-line"></i> 添加关卡</button>
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+
+        <div class="block-editor">
+          <div class="block block-h2">第一关：月球起飞</div>
+          <div class="block block-text">难度：⭐</div>
+          <div class="block block-bullet">目标：到达终点并收集至少 5 个水晶</div>
+          <div class="block block-bullet">障碍物：小型陨石 ×3</div>
+          <div class="block block-bullet">道具：能量水晶 ×8、护盾水晶 ×1</div>
+        </div>
+
+        <!-- Excalidraw 风格白板 - 左侧拖拽面板 -->
+        <div class="whiteboard-container">
+          <!-- 左侧元素面板 -->
+          <div class="whiteboard-elements-panel">
+            <div class="elements-panel-title">拖拽元素</div>
+            
+            <div class="element-item" draggable="true" data-type="start">
+              <div class="element-icon start">🚩</div>
+              <span class="element-label">起点</span>
+            </div>
+            
+            <div class="element-item" draggable="true" data-type="end">
+              <div class="element-icon end">🏁</div>
+              <span class="element-label">终点</span>
+            </div>
+            
+            <div class="element-item" draggable="true" data-type="obstacle">
+              <div class="element-icon obstacle">🪨</div>
+              <span class="element-label">陨石</span>
+            </div>
+            
+            <div class="element-item" draggable="true" data-type="item">
+              <div class="element-icon item">💎</div>
+              <span class="element-label">水晶</span>
+            </div>
+            
+            <div class="element-item" draggable="true" data-type="powerup">
+              <div class="element-icon item">🛡️</div>
+              <span class="element-label">护盾</span>
+            </div>
+            
+            <div class="element-item" draggable="true" data-type="enemy">
+              <div class="element-icon obstacle">👾</div>
+              <span class="element-label">敌人</span>
+            </div>
+          </div>
+          
+          <!-- 白板主区域 -->
+          <div class="whiteboard-main">
+            <div class="whiteboard-toolbar">
+              <button class="wb-tool active" title="选择"><i class="ri-cursor-line"></i></button>
+              <button class="wb-tool" title="画笔"><i class="ri-pencil-line"></i></button>
+              <div class="wb-divider"></div>
+              <button class="wb-tool" title="撤销"><i class="ri-arrow-go-back-line"></i></button>
+              <button class="wb-tool" title="清空"><i class="ri-delete-bin-line"></i></button>
+              <div style="flex:1"></div>
+              <span style="font-size: var(--font-size-sm); color: #B2BEC3; margin-right: var(--space-2);">第一关 · 月球起飞</span>
+              <button class="wb-tool" title="全屏" onclick="toggleFullscreen(this)">
+                <i class="ri-fullscreen-line"></i>
+              </button>
+            </div>
+            <div class="whiteboard-canvas-area" id="whiteboardCanvas">
+              <div class="wb-path"></div>
+              <div class="wb-element wb-start" onclick="selectElement(this)">
+                <span class="wb-element-label" style="color: var(--color-success);">起点</span>
+              </div>
+              <div class="wb-element wb-end" onclick="selectElement(this)">
+                <span class="wb-element-label" style="color: var(--color-error);">终点</span>
+              </div>
+              <div class="wb-element wb-obstacle" onclick="selectElement(this)">
+                <span class="wb-element-label" style="color: var(--color-secondary-500);">陨石</span>
+              </div>
+              <div class="wb-element wb-obstacle-2" onclick="selectElement(this)">
+                <span class="wb-element-label" style="color: var(--color-secondary-500);">陨石</span>
+              </div>
+              <div class="wb-element wb-obstacle-3" onclick="selectElement(this)">
+                <span class="wb-element-label" style="color: var(--color-secondary-500);">陨石</span>
+              </div>
+              <div class="wb-element wb-item" onclick="selectElement(this)">
+                <span class="wb-element-label" style="color: var(--color-warning);">水晶</span>
+              </div>
+              <div class="wb-element wb-item-2" onclick="selectElement(this)">
+                <span class="wb-element-label" style="color: var(--color-info);">护盾</span>
+              </div>
+              <div class="wb-hint">
+                <i class="ri-information-line"></i> 拖拽左侧元素到画布 · 点击元素选中编辑
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="knowledge-tip" id="levels-tip">
+          <div class="knowledge-tip-header">
+            <i class="ri-lightbulb-flash-line" style="font-size: var(--font-size-lg);"></i>
+            这个环节可以想想
+          </div>
+          <div class="knowledge-tip-body">
+            <div class="knowledge-tip-content">
+              <strong>数学 · 空间几何</strong><br>
+              你在画关卡地图时，其实就在做空间设计！<br>
+              <span class="knowledge-tip-formula">如果角色速度是 5像素/帧，60fps</span><br>
+              那么通过这个关卡大约需要多少秒？试着算一算！
+            </div>
+            <div class="knowledge-tip-actions">
+              <button class="knowledge-tip-btn tip-btn-accept" onclick="acceptKnowledgeTip('levels-tip', '空间几何')">我知道了！已记录</button>
+              <button class="knowledge-tip-btn tip-btn-dismiss" onclick="dismissKnowledgeTip('levels-tip')">跳过，以后再想</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 知识融入计划页 ===== -->
+      <div class="page-content" id="page-knowledge">
+        <div class="editor-header">
+          <div>
+            <div class="editor-title">知识融入计划</div>
+            <div class="editor-subtitle">规划你想在游戏里融入哪些知识</div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn btn-primary"><i class="ri-save-line"></i> 保存</button>
+          </div>
+        </div>
+        <div class="block-editor">
+          <div class="block block-h2">想融入的知识</div>
+          <div class="block block-bullet"><strong>科学：</strong>太阳系八大行星的知识（背景设定用到）</div>
+          <div class="block block-bullet"><strong>数学：</strong>分数计算（计分系统）、概率（随机技能触发）</div>
+          <div class="block block-bullet"><strong>语文：</strong>故事叙述（起承转合）、人物描写</div>
+          <div class="block block-bullet"><strong>英语：</strong>游戏 UI 文案用双语，角色技能英文名称</div>
+
+          <div class="block block-h2" style="margin-top: var(--space-6);">融入方式</div>
+          <div class="block block-numbered"><span class="num">1.</span> 世界观里自然带入太阳系知识——不用专门教，玩着就学了</div>
+          <div class="block block-numbered"><span class="num">2.</span> 计分规则让孩子算分——自然练计算</div>
+          <div class="block block-numbered"><span class="num">3.</span> 角色台词用中英双语——扩大词汇量</div>
+          <div class="block block-numbered"><span class="num">4.</span> 关卡难度递增用数学规律设计——等差数列</div>
+
+          <div class="block block-h2" style="margin-top: var(--space-6);">已记录的知识点</div>
+          <div style="display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2);">
+            <span style="padding: 6px var(--space-3); border-radius: var(--radius-md); background: var(--color-info-light); color: #1B4F72; font-size: var(--font-size-sm); font-weight: 500;">
+              <i class="ri-calculator-line"></i> 概率与统计
+            </span>
+            <span style="padding: 6px var(--space-3); border-radius: var(--radius-md); background: #FDE8E8; color: #78281F; font-size: var(--font-size-sm); font-weight: 500;">
+              <i class="ri-quill-pen-line"></i> 叙事结构
+            </span>
+            <span style="padding: 6px var(--space-3); border-radius: var(--radius-md); background: #FDE8E8; color: #78281F; font-size: var(--font-size-sm); font-weight: 500;">
+              <i class="ri-quill-pen-line"></i> 人物描写
+            </span>
+            <span style="padding: 6px var(--space-3); border-radius: var(--radius-md); background: var(--color-success-light); color: #0E6655; font-size: var(--font-size-sm); font-weight: 500;">
+              <i class="ri-rocket-line"></i> 空间几何
+            </span>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 浮动知识面板（可折叠） -->
+    <div class="floating-knowledge collapsed" id="floatingKnowledge">
+      <div class="floating-knowledge-header" onclick="toggleFloatingKnowledge()">
+        <div class="floating-knowledge-title">
+          <i class="ri-lightbulb-line"></i>
+          <span>知识提示</span>
+        </div>
+        <i class="ri-arrow-down-s-line" id="knowledgeToggleIcon"></i>
+      </div>
+      <div class="floating-knowledge-body">
+        <div class="knowledge-item knowledge-item-math">
+          <span class="item-tag">数学</span>
+          设计分数系统时，可以想想<strong>等差数列</strong>
+        </div>
+        <div class="knowledge-item knowledge-item-chinese">
+          <span class="item-tag">语文</span>
+          角色台词可以练习<strong>人物语言描写</strong>
+        </div>
+        <div class="knowledge-item knowledge-item-science">
+          <span class="item-tag">科学</span>
+          太空背景可以融入<strong>太阳系知识</strong>
+        </div>
+        <div class="knowledge-item knowledge-item-english">
+          <span class="item-tag">英语</span>
+          游戏界面可以用<strong>双语设计</strong>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <i class="ri-check-double-line"></i>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // 板块切换
+    function switchSection(el) {
+      document.querySelectorAll('.sidebar-item').forEach(item => item.classList.remove('active'));
+      el.classList.add('active');
+      const section = el.dataset.section;
+      document.querySelectorAll('.page-content').forEach(page => page.classList.remove('active'));
+      const targetPage = document.getElementById('page-' + section);
+      if (targetPage) targetPage.classList.add('active');
+
+      // 更新进度点
+      const sections = ['overview', 'worldview', 'characters', 'rules', 'levels', 'knowledge'];
+      const completedSections = ['overview', 'worldview'];
+      const idx = sections.indexOf(section);
+      const dots = document.querySelectorAll('.progress-dot');
+      dots.forEach((dot, i) => {
+        dot.classList.remove('done', 'active');
+        if (i < completedSections.length) dot.classList.add('done');
+        if (i === idx) dot.classList.add('active');
+      });
+
+      // 更新进度
+      const pct = Math.round((completedSections.length / sections.length) * 100);
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressPercent').textContent = pct + '%';
+      
+      // 智能触发知识卡片
+      triggerKnowledgeTip(section);
+    }
+
+    // 白板元素选择
+    function selectElement(el) {
+      document.querySelectorAll('.wb-element').forEach(e => e.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    // 白板拖拽
+    let dragEl = null, dragOffsetX = 0, dragOffsetY = 0;
+    document.querySelectorAll('.wb-element').forEach(el => {
+      el.addEventListener('mousedown', (e) => {
+        dragEl = el;
+        const rect = el.getBoundingClientRect();
+        dragOffsetX = e.clientX - rect.left;
+        dragOffsetY = e.clientY - rect.top;
+        el.style.zIndex = 10;
+        e.preventDefault();
+      });
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!dragEl) return;
+      const parentRect = dragEl.parentElement.getBoundingClientRect();
+      let x = e.clientX - parentRect.left - dragOffsetX;
+      let y = e.clientY - parentRect.top - dragOffsetY;
+      x = Math.max(0, Math.min(x, parentRect.width - dragEl.offsetWidth));
+      y = Math.max(0, Math.min(y, parentRect.height - dragEl.offsetHeight));
+      dragEl.style.left = x + 'px';
+      dragEl.style.top = y + 'px';
+      // 更新路径
+      const pathEl = document.querySelector('.wb-path');
+      if (pathEl) {
+        const startEl = document.querySelector('.wb-start');
+        const endEl = document.querySelector('.wb-end');
+        if (startEl && endEl) {
+          const sx = startEl.offsetLeft + startEl.offsetWidth / 2;
+          const sy = startEl.offsetTop + startEl.offsetHeight / 2;
+          const ex = endEl.offsetLeft + endEl.offsetWidth / 2;
+          const ey = endEl.offsetTop + endEl.offsetHeight / 2;
+          pathEl.style.left = sx + 'px';
+          pathEl.style.top = (sy - 1) + 'px';
+          pathEl.style.width = (ex - sx) + 'px';
+        }
+      }
+    });
+    document.addEventListener('mouseup', () => {
+      if (dragEl) {
+        dragEl.style.zIndex = '';
+        dragEl = null;
+      }
+    });
+
+    // Toast
+    let toastTimer;
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // 白板工具切换
+    document.querySelectorAll('.wb-tool').forEach(tool => {
+      tool.addEventListener('click', () => {
+        tool.parentElement.querySelectorAll('.wb-tool').forEach(t => t.classList.remove('active'));
+        tool.classList.add('active');
+      });
+    });
+
+    // 角色卡片展开/收起
+    function toggleCharacterEdit(cardId) {
+      const card = document.getElementById(cardId);
+      const wasEditing = card.classList.contains('editing');
+      
+      // 先关闭所有卡片的编辑状态
+      document.querySelectorAll('.character-card').forEach(c => {
+        c.classList.remove('editing');
+      });
+      
+      // 如果之前不是编辑状态,则打开编辑
+      if (!wasEditing) {
+        card.classList.add('editing');
+      }
+    }
+
+    function saveCharacter(cardId) {
+      const card = document.getElementById(cardId);
+      card.classList.remove('editing');
+      showToast('角色已保存');
+    }
+
+    function cancelCharacterEdit(cardId) {
+      const card = document.getElementById(cardId);
+      card.classList.remove('editing');
+    }
+
+    function addNewCharacter() {
+      showToast('新角色卡片已创建');
+    }
+
+    // 浮动知识面板切换
+    function toggleFloatingKnowledge() {
+      const panel = document.getElementById('floatingKnowledge');
+      const icon = document.getElementById('knowledgeToggleIcon');
+      panel.classList.toggle('collapsed');
+      
+      if (panel.classList.contains('collapsed')) {
+        icon.className = 'ri-arrow-down-s-line';
+      } else {
+        icon.className = 'ri-arrow-up-s-line';
+      }
+    }
+
+    // 智能触发知识卡片
+    let knowledgeTipTimer;
+    function triggerKnowledgeTip(section) {
+      // 清除之前的定时器
+      clearTimeout(knowledgeTipTimer);
+      
+      // 隐藏所有知识卡片
+      document.querySelectorAll('.knowledge-tip').forEach(tip => {
+        tip.classList.remove('show');
+      });
+      
+      // 延迟5秒后显示对应板块的知识卡片
+      knowledgeTipTimer = setTimeout(() => {
+        const tipId = section + '-tip';
+        const tip = document.getElementById(tipId);
+        if (tip) {
+          tip.classList.add('show');
+        }
+      }, 5000);
+    }
+
+    // 接受知识提示
+    function acceptKnowledgeTip(tipId, knowledgeName) {
+      const tip = document.getElementById(tipId);
+      tip.classList.remove('show');
+      showToast('已记录: ' + knowledgeName);
+    }
+
+    // 关闭知识提示
+    function dismissKnowledgeTip(tipId) {
+      const tip = document.getElementById(tipId);
+      tip.classList.remove('show');
+    }
+
+    // 白板全屏切换
+    function toggleFullscreen(btn) {
+      const container = btn.closest('.whiteboard-container');
+      container.classList.toggle('whiteboard-fullscreen');
+      
+      const icon = btn.querySelector('i');
+      if (container.classList.contains('whiteboard-fullscreen')) {
+        icon.className = 'ri-fullscreen-exit-line';
+        showToast('按 ESC 退出全屏');
+      } else {
+        icon.className = 'ri-fullscreen-line';
+      }
+    }
+
+    // ESC 退出全屏
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const fullscreen = document.querySelector('.whiteboard-fullscreen');
+        if (fullscreen) {
+          fullscreen.classList.remove('whiteboard-fullscreen');
+          const icon = fullscreen.querySelector('.wb-tool[title="全屏"] i');
+          if (icon) icon.className = 'ri-fullscreen-line';
+        }
+      }
+    });
+
+    // 元素面板拖拽功能
+    document.querySelectorAll('.element-item').forEach(item => {
+      item.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', item.dataset.type);
+        item.style.opacity = '0.5';
+      });
+      
+      item.addEventListener('dragend', (e) => {
+        item.style.opacity = '1';
+      });
+    });
+
+    // 画布接收拖拽
+    const canvas = document.getElementById('whiteboardCanvas');
+    canvas.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    });
+
+    canvas.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const type = e.dataTransfer.getData('text/plain');
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left - 25;
+      const y = e.clientY - rect.top - 25;
+      
+      // 创建新元素
+      const newEl = document.createElement('div');
+      newEl.className = 'wb-element';
+      newEl.style.position = 'absolute';
+      newEl.style.left = x + 'px';
+      newEl.style.top = y + 'px';
+      newEl.onclick = function() { selectElement(this); };
+      
+      // 根据类型设置样式
+      const configs = {
+        start: { border: '2px solid #00B894', bg: 'rgba(0,184,148,0.08)', size: 50, radius: '50%', label: '起点', color: '#00B894' },
+        end: { border: '2px solid #E17055', bg: 'rgba(225,112,85,0.08)', size: 50, radius: '50%', label: '终点', color: '#E17055' },
+        obstacle: { border: '2px solid #636E72', bg: 'rgba(99,110,114,0.06)', size: 50, radius: '4px', label: '陨石', color: '#636E72' },
+        item: { border: '2px solid #FDCB6E', bg: 'rgba(253,203,110,0.08)', size: 36, radius: '50%', label: '水晶', color: '#FDCB6E' },
+        powerup: { border: '2px solid #74B9FF', bg: 'rgba(116,185,255,0.08)', size: 36, radius: '50%', label: '护盾', color: '#74B9FF' },
+        enemy: { border: '2px solid #E17055', bg: 'rgba(225,112,85,0.08)', size: 45, radius: '4px', label: '敌人', color: '#E17055' }
+      };
+      
+      const config = configs[type];
+      if (config) {
+        newEl.style.border = config.border;
+        newEl.style.background = config.bg;
+        newEl.style.width = config.size + 'px';
+        newEl.style.height = config.size + 'px';
+        newEl.style.borderRadius = config.radius;
+        
+        const label = document.createElement('span');
+        label.className = 'wb-element-label';
+        label.style.color = config.color;
+        label.textContent = config.label;
+        newEl.appendChild(label);
+        
+        canvas.appendChild(newEl);
+        showToast('已添加: ' + config.label);
+      }
+    });
+
+    // 初始化进度
+    switchSection(document.querySelector('.sidebar-item[data-section="overview"]'));
+  </script>
+
+</body>
+</html>
