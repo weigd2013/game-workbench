@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>游戏工坊 - Blockly 积木编辑器设计原型</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F8F9FE;
+      color: #2D3436;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ===== CSS 变量设计令牌 ===== */
+    :root {
+      --color-primary-100: #F0EEFF;
+      --color-primary-200: #E1DEFF;
+      --color-primary-500: #6C5CE7;
+      --color-primary-600: #5B4ED6;
+      --color-primary-700: #4A3FC5;
+      --color-primary-900: #2D2673;
+      --color-secondary-100: #F8F9FE;
+      --color-secondary-200: #E8E8F0;
+      --color-secondary-500: #636E72;
+      --color-secondary-700: #2D3436;
+      --color-success: #00B894;
+      --color-success-light: #E8F8F5;
+      --color-warning: #FDCB6E;
+      --color-warning-light: #FFF9E6;
+      --color-error: #E17055;
+      --color-error-light: #FFE8E8;
+      --color-info: #74B9FF;
+      --color-info-light: #E8F4FD;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-12: 48px;
+      --font-size-xs: 11px;
+      --font-size-sm: 13px;
+      --font-size-base: 14px;
+      --font-size-lg: 16px;
+      --font-size-xl: 18px;
+      --font-size-2xl: 20px;
+      --font-size-3xl: 22px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+      --shadow-glow: 0 0 0 3px rgba(108,92,231,0.1);
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.3s ease;
+
+      /* Blockly 积木颜色 */
+      --block-motion: #4C97FF;
+      --block-motion-dark: #3373CC;
+      --block-looks: #9966FF;
+      --block-looks-dark: #7744CC;
+      --block-control: #FFAB19;
+      --block-control-dark: #CF8B17;
+      --block-sensing: #5CB1D6;
+      --block-sensing-dark: #47A0C7;
+      --block-variable: #FF8C1A;
+      --block-variable-dark: #DB7A00;
+      --block-physics: #FF6680;
+      --block-physics-dark: #E64D6B;
+      --block-event: #FFD500;
+      --block-event-dark: #D4BC00;
+    }
+
+    /* ===== 顶部导航 ===== */
+    .top-nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 56px;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--color-secondary-200);
+      display: flex; align-items: center;
+      padding: 0 var(--space-6);
+      z-index: 100;
+      gap: var(--space-6);
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: var(--space-2);
+      font-weight: 700; font-size: var(--font-size-xl);
+      color: var(--color-primary-500);
+      flex-shrink: 0;
+    }
+    .nav-logo i { font-size: 24px; }
+    .nav-project-selector {
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      background: var(--color-primary-100);
+      color: var(--color-primary-500);
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .nav-project-selector:hover { background: var(--color-primary-200); }
+    .nav-tabs { display: flex; gap: var(--space-1); }
+    .nav-tab {
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-base);
+      font-weight: 500;
+      color: var(--color-secondary-500);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: flex; align-items: center; gap: var(--space-2);
+      border: none; background: none;
+    }
+    .nav-tab:hover { background: var(--color-primary-100); color: var(--color-primary-500); }
+    .nav-tab.active {
+      background: linear-gradient(135deg, var(--color-primary-500), #A29BFE);
+      color: white;
+      box-shadow: var(--shadow-md), 0 2px 8px rgba(108,92,231,0.3);
+    }
+    .nav-tab i { font-size: var(--font-size-lg); }
+    .nav-right { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); }
+    .nav-avatar {
+      width: 28px; height: 28px; border-radius: var(--radius-full);
+      display: flex; align-items: center; justify-content: center;
+      font-size: var(--font-size-xs); color: white; font-weight: 600;
+    }
+    .avatar-dad { background: linear-gradient(135deg, var(--color-primary-500), #A29BFE); }
+    .avatar-kid { background: linear-gradient(135deg, var(--color-success), #55EFC4); }
+
+    /* ===== 工坊工具栏 ===== */
+    .engine-toolbar {
+      position: fixed; top: 56px; left: 0; right: 0;
+      height: 44px;
+      background: white;
+      border-bottom: 1px solid var(--color-secondary-200);
+      display: flex; align-items: center;
+      padding: 0 var(--space-6);
+      gap: var(--space-3);
+      z-index: 99;
+    }
+    .toolbar-group {
+      display: flex; align-items: center; gap: var(--space-1);
+    }
+    .toolbar-divider {
+      width: 1px; height: 24px;
+      background: var(--color-secondary-200);
+      margin: 0 var(--space-2);
+    }
+    .toolbar-btn {
+      height: 32px; padding: 0 var(--space-3);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; gap: var(--space-2);
+      cursor: pointer; border: none;
+      font-size: var(--font-size-sm); font-weight: 500;
+      transition: all var(--transition-fast);
+      font-family: inherit;
+    }
+    .toolbar-btn.run {
+      background: linear-gradient(135deg, var(--color-success), #55EFC4);
+      color: white;
+      box-shadow: 0 2px 8px rgba(0,184,148,0.3);
+    }
+    .toolbar-btn.run:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,184,148,0.4); }
+    .toolbar-btn.run.running {
+      background: linear-gradient(135deg, var(--color-error), #FAB1A0);
+      box-shadow: 0 2px 8px rgba(225,112,85,0.3);
+      animation: runPulse 1.5s infinite;
+    }
+    @keyframes runPulse {
+      0%, 100% { box-shadow: 0 2px 8px rgba(225,112,85,0.3); }
+      50% { box-shadow: 0 2px 16px rgba(225,112,85,0.5); }
+    }
+    .toolbar-btn.stop {
+      background: var(--color-error-light);
+      color: var(--color-error);
+    }
+    .toolbar-btn.stop:hover { background: #FFD9D0; }
+    .toolbar-btn.ghost {
+      background: transparent;
+      color: var(--color-secondary-500);
+    }
+    .toolbar-btn.ghost:hover { background: var(--color-secondary-100); color: var(--color-secondary-700); }
+    .toolbar-btn i { font-size: 16px; }
+
+    .toolbar-entity-select {
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: var(--space-1) var(--space-3);
+      border-radius: var(--radius-md);
+      background: var(--color-primary-100);
+      color: var(--color-primary-500);
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .toolbar-entity-select:hover { background: var(--color-primary-200); }
+    .toolbar-entity-select .entity-dot {
+      width: 8px; height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--color-primary-500);
+    }
+
+    .toolbar-right {
+      margin-left: auto;
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .toolbar-speed {
+      display: flex; align-items: center; gap: var(--space-2);
+      font-size: var(--font-size-xs);
+      color: var(--color-secondary-500);
+    }
+    .speed-slider {
+      width: 80px; height: 4px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--color-secondary-200);
+      border-radius: 2px;
+      outline: none;
+    }
+    .speed-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      border-radius: var(--radius-full);
+      background: var(--color-primary-500);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(108,92,231,0.3);
+    }
+
+    /* ===== 主布局：三栏 ===== */
+    .engine-layout {
+      position: fixed;
+      top: 100px; left: 0; right: 0; bottom: 0;
+      display: flex;
+    }
+
+    /* ===== 左侧：Blockly 区域 ===== */
+    .blockly-panel {
+      width: 55%;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--color-secondary-200);
+      background: #F0F1F8;
+    }
+
+    /* 积木分类抽屉 */
+    .block-drawer {
+      display: flex;
+      height: 100%;
+    }
+
+    .block-categories {
+      width: 80px;
+      background: #2D3436;
+      padding: var(--space-2) 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .block-category {
+      display: flex; flex-direction: column; align-items: center;
+      padding: var(--space-3) var(--space-1);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      position: relative;
+      border: none;
+      background: none;
+      color: rgba(255,255,255,0.6);
+    }
+    .block-category:hover { color: rgba(255,255,255,0.9); }
+    .block-category.active {
+      color: white;
+    }
+    .block-category.active::before {
+      content: '';
+      position: absolute; left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 3px; height: 32px;
+      border-radius: 0 3px 3px 0;
+    }
+    .block-category[data-cat="motion"].active::before { background: var(--block-motion); }
+    .block-category[data-cat="looks"].active::before { background: var(--block-looks); }
+    .block-category[data-cat="control"].active::before { background: var(--block-control); }
+    .block-category[data-cat="sensing"].active::before { background: var(--block-sensing); }
+    .block-category[data-cat="variable"].active::before { background: var(--block-variable); }
+    .block-category[data-cat="physics"].active::before { background: var(--block-physics); }
+    .block-category[data-cat="event"].active::before { background: var(--block-event); }
+
+    .block-category[data-cat="motion"].active { background: rgba(76,151,255,0.15); }
+    .block-category[data-cat="looks"].active { background: rgba(153,102,255,0.15); }
+    .block-category[data-cat="control"].active { background: rgba(255,171,25,0.15); }
+    .block-category[data-cat="sensing"].active { background: rgba(92,177,214,0.15); }
+    .block-category[data-cat="variable"].active { background: rgba(255,140,26,0.15); }
+    .block-category[data-cat="physics"].active { background: rgba(255,102,128,0.15); }
+    .block-category[data-cat="event"].active { background: rgba(255,213,0,0.15); }
+
+    .block-cat-icon {
+      width: 28px; height: 28px;
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .block-category[data-cat="motion"] .block-cat-icon { background: var(--block-motion); color: white; }
+    .block-category[data-cat="looks"] .block-cat-icon { background: var(--block-looks); color: white; }
+    .block-category[data-cat="control"] .block-cat-icon { background: var(--block-control); color: white; }
+    .block-category[data-cat="sensing"] .block-cat-icon { background: var(--block-sensing); color: white; }
+    .block-category[data-cat="variable"] .block-cat-icon { background: var(--block-variable); color: white; }
+    .block-category[data-cat="physics"] .block-cat-icon { background: var(--block-physics); color: white; }
+    .block-category[data-cat="event"] .block-cat-icon { background: var(--block-event); color: #333; }
+    .block-cat-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    /* 积木分类标签页 */
+    .block-tabs {
+      position: absolute;
+      top: var(--space-3); left: 90px;
+      display: flex; gap: var(--space-1);
+      z-index: 10;
+      background: white;
+      padding: var(--space-1);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+    }
+    .block-tab {
+      padding: var(--space-1) var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+    .block-tab.active { color: white; }
+    .block-tab[data-cat="motion"].active { background: var(--block-motion); }
+    .block-tab[data-cat="looks"].active { background: var(--block-looks); }
+    .block-tab[data-cat="control"].active { background: var(--block-control); }
+    .block-tab[data-cat="sensing"].active { background: var(--block-sensing); }
+    .block-tab[data-cat="variable"].active { background: var(--block-variable); }
+    .block-tab[data-cat="physics"].active { background: var(--block-physics); }
+    .block-tab[data-cat="event"].active { background: var(--block-event); color: #333; }
+
+    /* Blockly 工作区 */
+    .blockly-workspace {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    .workspace-grid {
+      position: absolute; inset: 0;
+      background-image: 
+        linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* 积木工具箱 - 浮动面板 */
+    .block-toolbox {
+      position: absolute;
+      top: var(--space-3);
+      left: var(--space-3);
+      width: 220px;
+      max-height: calc(100% - var(--space-6));
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--color-secondary-200);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+    .toolbox-header {
+      padding: var(--space-3) var(--space-4);
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--color-secondary-700);
+      border-bottom: 1px solid var(--color-secondary-200);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .toolbox-header .toolbox-cat-dot {
+      width: 10px; height: 10px;
+      border-radius: var(--radius-full);
+      display: inline-block;
+      margin-right: var(--space-2);
+    }
+    .toolbox-blocks {
+      padding: var(--space-3);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+    .toolbox-block {
+      display: flex; align-items: center;
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      color: white;
+      cursor: grab;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+      position: relative;
+      user-select: none;
+    }
+    .toolbox-block:hover {
+      transform: translateX(3px);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    }
+    .toolbox-block:active {
+      cursor: grabbing;
+      transform: scale(0.97);
+      opacity: 0.8;
+    }
+    .toolbox-block.motion { background: var(--block-motion); }
+    .toolbox-block.looks { background: var(--block-looks); }
+    .toolbox-block.control { background: var(--block-control); color: #333; }
+    .toolbox-block.sensing { background: var(--block-sensing); }
+    .toolbox-block.variable { background: var(--block-variable); }
+    .toolbox-block.physics { background: var(--block-physics); }
+    .toolbox-block.event { background: var(--block-event); color: #333; }
+    .toolbox-block .block-input {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      margin: 0 3px;
+      background: white;
+      border-radius: var(--radius-sm);
+      color: #333;
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+    }
+    .toolbox-block .block-input-round {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      margin: 0 3px;
+      background: white;
+      border-radius: var(--radius-full);
+      color: #333;
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+    }
+
+    /* 已放置的积木 - 工作区里 */
+    .workspace-program {
+      position: absolute;
+      z-index: 5;
+    }
+    .program-script {
+      margin-bottom: var(--space-6);
+    }
+    .program-comment {
+      font-size: var(--font-size-xs);
+      color: var(--color-secondary-500);
+      margin-bottom: var(--space-1);
+      display: flex; align-items: center; gap: var(--space-1);
+      background: rgba(255,255,255,0.8);
+      padding: 2px var(--space-2);
+      border-radius: var(--radius-sm);
+    }
+    .program-block {
+      display: flex; align-items: center;
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      color: white;
+      cursor: grab;
+      transition: all var(--transition-fast);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+      position: relative;
+      min-height: 32px;
+      user-select: none;
+    }
+    .program-block:hover {
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+      z-index: 6;
+    }
+    .program-block.selected {
+      outline: 2px solid white;
+      outline-offset: 1px;
+    }
+    .program-block.motion { background: var(--block-motion); }
+    .program-block.looks { background: var(--block-looks); }
+    .program-block.control { background: var(--block-control); color: #333; }
+    .program-block.sensing { background: var(--block-sensing); }
+    .program-block.variable { background: var(--block-variable); }
+    .program-block.physics { background: var(--block-physics); }
+    .program-block.event { background: var(--block-event); color: #333; }
+    .program-block .block-input {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      margin: 0 3px;
+      background: white;
+      border-radius: var(--radius-sm);
+      color: #333;
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+    }
+    .program-block .block-input-round {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      margin: 0 3px;
+      background: white;
+      border-radius: var(--radius-full);
+      color: #333;
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+    }
+
+    /* C型积木（包裹型） */
+    .block-c-wrapper {
+      position: relative;
+    }
+    .block-c-top, .block-c-bottom {
+      display: flex; align-items: center;
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      font-weight: 500;
+      color: white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+      min-height: 32px;
+    }
+    .block-c-body {
+      margin-left: 20px;
+      padding: var(--space-1) 0;
+      border-left: 3px solid rgba(255,255,255,0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .control .block-c-top,
+    .control .block-c-bottom { background: var(--block-control); color: #333; }
+    .control .block-c-body { border-left-color: rgba(207,139,23,0.3); }
+
+    /* 帽子积木 */
+    .block-hat {
+      border-radius: var(--radius-lg) var(--radius-lg) var(--radius-md) var(--radius-md);
+      padding-top: 10px;
+    }
+    .block-hat.event { background: var(--block-event); color: #333; }
+
+    /* 缩进嵌套 */
+    .block-nested { margin-left: 20px; }
+
+    /* 右键菜单 */
+    .context-menu {
+      position: absolute;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--color-secondary-200);
+      padding: var(--space-1);
+      min-width: 160px;
+      z-index: 200;
+      display: none;
+    }
+    .context-menu.show { display: block; animation: slideUp 0.15s ease; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .context-menu-item {
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      color: var(--color-secondary-700);
+    }
+    .context-menu-item:hover { background: var(--color-primary-100); color: var(--color-primary-500); }
+    .context-menu-item.danger:hover { background: var(--color-error-light); color: var(--color-error); }
+    .context-menu-item i { font-size: var(--font-size-lg); width: 20px; text-align: center; }
+    .context-divider { height: 1px; background: var(--color-secondary-200); margin: var(--space-1) 0; }
+
+    /* ===== 右侧面板 ===== */
+    .right-panel {
+      width: 45%;
+      display: flex;
+      flex-direction: column;
+      background: white;
+    }
+
+    /* Canvas 预览区 */
+    .canvas-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid var(--color-secondary-200);
+      min-height: 0;
+    }
+    .canvas-header {
+      display: flex; align-items: center; gap: var(--space-3);
+      padding: var(--space-2) var(--space-4);
+      background: var(--color-secondary-100);
+      border-bottom: 1px solid var(--color-secondary-200);
+    }
+    .canvas-title {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--color-secondary-700);
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .canvas-controls {
+      display: flex; align-items: center; gap: var(--space-1);
+      margin-left: auto;
+    }
+    .canvas-btn {
+      width: 28px; height: 28px;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; border: none; background: none;
+      color: var(--color-secondary-500);
+      font-size: var(--font-size-lg);
+      transition: all var(--transition-fast);
+    }
+    .canvas-btn:hover { background: white; color: var(--color-primary-500); }
+    .canvas-size {
+      font-size: var(--font-size-xs);
+      color: var(--color-secondary-500);
+      padding: 2px var(--space-2);
+      background: white;
+      border-radius: var(--radius-sm);
+    }
+
+    .canvas-area {
+      flex: 1;
+      position: relative;
+      background: #1A1A2E;
+      overflow: hidden;
+    }
+    .canvas-area canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Canvas 中的游戏元素 */
+    .game-element {
+      position: absolute;
+      transition: all 0.5s ease;
+    }
+    .game-element.active {
+      animation: elementBounce 2s infinite ease-in-out;
+    }
+    @keyframes elementBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* 精灵库 */
+    .sprite-section {
+      height: 180px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .sprite-header {
+      display: flex; align-items: center; gap: var(--space-3);
+      padding: var(--space-2) var(--space-4);
+      background: var(--color-secondary-100);
+      border-bottom: 1px solid var(--color-secondary-200);
+    }
+    .sprite-title {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--color-secondary-700);
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .sprite-add-btn {
+      margin-left: auto;
+      padding: var(--space-1) var(--space-3);
+      border-radius: var(--radius-md);
+      background: var(--color-primary-100);
+      color: var(--color-primary-500);
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all var(--transition-fast);
+      font-family: inherit;
+      display: flex; align-items: center; gap: var(--space-1);
+    }
+    .sprite-add-btn:hover { background: var(--color-primary-200); }
+
+    .sprite-grid {
+      flex: 1;
+      padding: var(--space-3) var(--space-4);
+      overflow-x: auto;
+      overflow-y: hidden;
+      display: flex;
+      gap: var(--space-3);
+    }
+    .sprite-card {
+      flex-shrink: 0;
+      width: 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-1);
+      padding: var(--space-2);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      border: 2px solid transparent;
+      position: relative;
+    }
+    .sprite-card:hover { background: var(--color-secondary-100); }
+    .sprite-card.selected {
+      border-color: var(--color-primary-500);
+      background: var(--color-primary-100);
+    }
+    .sprite-card.selected::after {
+      content: '';
+      position: absolute; bottom: 2px;
+      width: 6px; height: 6px;
+      border-radius: var(--radius-full);
+      background: var(--color-primary-500);
+    }
+    .sprite-icon {
+      width: 48px; height: 48px;
+      border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+    }
+    .sprite-icon.character { background: linear-gradient(135deg, var(--color-primary-100), #E1DEFF); }
+    .sprite-icon.enemy { background: linear-gradient(135deg, var(--color-error-light), #FADBD8); }
+    .sprite-icon.item { background: linear-gradient(135deg, var(--color-warning-light), #FFF3CD); }
+    .sprite-icon.obstacle { background: linear-gradient(135deg, var(--color-secondary-100), #E8E8F0); }
+    .sprite-icon.bg { background: linear-gradient(135deg, var(--color-success-light), #D1F2EB); }
+    .sprite-name {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--color-secondary-700);
+      text-align: center;
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ===== 知识提示 Toast ===== */
+    .knowledge-toast {
+      position: fixed;
+      bottom: var(--space-6);
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      padding: var(--space-3) var(--space-5);
+      background: linear-gradient(135deg, var(--color-warning-light), #FFF3CD);
+      border: 1px solid #FFEaa7;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      font-size: var(--font-size-sm);
+      color: #6D4C00;
+      opacity: 0;
+      transition: all var(--transition-normal);
+      z-index: 300;
+      display: flex; align-items: center; gap: var(--space-3);
+      max-width: 500px;
+    }
+    .knowledge-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+    .knowledge-toast i { font-size: 20px; color: #FDCB6E; flex-shrink: 0; }
+    .knowledge-toast .toast-close {
+      cursor: pointer;
+      color: #B8860B;
+      font-size: var(--font-size-lg);
+      margin-left: var(--space-2);
+      flex-shrink: 0;
+    }
+
+    /* ===== 运行状态指示 ===== */
+    .run-indicator {
+      position: absolute;
+      top: var(--space-2);
+      right: var(--space-2);
+      display: none;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-1) var(--space-3);
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(8px);
+      border-radius: var(--radius-full);
+      z-index: 10;
+    }
+    .run-indicator.show { display: flex; }
+    .run-dot {
+      width: 8px; height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--color-success);
+      animation: runDotPulse 1s infinite;
+    }
+    @keyframes runDotPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .run-text {
+      font-size: var(--font-size-xs);
+      color: white;
+      font-weight: 500;
+    }
+
+    /* ===== 代码预览面板 ===== */
+    .code-preview {
+      position: absolute;
+      bottom: var(--space-3);
+      right: var(--space-3);
+      width: 320px;
+      max-height: 200px;
+      background: #1E1E2E;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid #313244;
+      overflow: hidden;
+      z-index: 20;
+      display: none;
+    }
+    .code-preview.show { display: block; animation: slideUp 0.2s ease; }
+    .code-preview-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: var(--space-2) var(--space-3);
+      background: #313244;
+      border-bottom: 1px solid #45475A;
+    }
+    .code-preview-title {
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      color: #CDD6F4;
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .code-preview-close {
+      width: 20px; height: 20px;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: #6C7086;
+      border: none; background: none;
+      font-size: 12px;
+    }
+    .code-preview-close:hover { color: #CDD6F4; background: #45475A; }
+    .code-preview-body {
+      padding: var(--space-3);
+      overflow-y: auto;
+      max-height: 160px;
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #CDD6F4;
+    }
+    .code-keyword { color: #CBA6F7; }
+    .code-function { color: #89B4FA; }
+    .code-string { color: #A6E3A1; }
+    .code-number { color: #FAB387; }
+    .code-comment { color: #6C7086; font-style: italic; }
+
+    /* ===== 教程引导覆盖层 ===== */
+    .tutorial-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 500;
+      display: none;
+    }
+    .tutorial-overlay.show { display: flex; align-items: center; justify-content: center; }
+    .tutorial-card {
+      background: white;
+      border-radius: var(--radius-xl);
+      padding: var(--space-8);
+      max-width: 480px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: tutorialIn 0.4s ease;
+    }
+    @keyframes tutorialIn {
+      from { opacity: 0; transform: scale(0.9) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .tutorial-step {
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+      color: var(--color-primary-500);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: var(--space-2);
+    }
+    .tutorial-title {
+      font-size: var(--font-size-2xl);
+      font-weight: 700;
+      color: var(--color-secondary-700);
+      margin-bottom: var(--space-3);
+    }
+    .tutorial-text {
+      font-size: var(--font-size-base);
+      color: var(--color-secondary-500);
+      line-height: 1.7;
+      margin-bottom: var(--space-6);
+    }
+    .tutorial-visual {
+      width: 100%; height: 120px;
+      background: var(--color-secondary-100);
+      border-radius: var(--radius-lg);
+      margin-bottom: var(--space-6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 48px;
+    }
+    .tutorial-actions {
+      display: flex; gap: var(--space-3);
+      justify-content: center;
+    }
+    .tutorial-btn {
+      padding: var(--space-2) var(--space-6);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all var(--transition-fast);
+      font-family: inherit;
+    }
+    .tutorial-btn-primary {
+      background: linear-gradient(135deg, var(--color-primary-500), #A29BFE);
+      color: white;
+      box-shadow: 0 2px 8px rgba(108,92,231,0.3);
+    }
+    .tutorial-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(108,92,231,0.4); }
+    .tutorial-btn-secondary {
+      background: var(--color-secondary-100);
+      color: var(--color-secondary-500);
+    }
+    .tutorial-btn-secondary:hover { background: var(--color-secondary-200); }
+    .tutorial-dots {
+      display: flex; gap: var(--space-2);
+      justify-content: center;
+      margin-top: var(--space-4);
+    }
+    .tutorial-dot {
+      width: 8px; height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--color-secondary-200);
+    }
+    .tutorial-dot.active { background: var(--color-primary-500); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: var(--space-6); right: var(--space-6);
+      padding: var(--space-3) var(--space-5);
+      background: var(--color-secondary-700);
+      color: white;
+      border-radius: var(--radius-lg);
+      font-size: var(--font-size-base);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all var(--transition-normal);
+      z-index: 999;
+      display: flex; align-items: center; gap: var(--space-2);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast i { color: var(--color-success); }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D5D5E8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #B2BEC3; }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <nav class="top-nav">
+    <div class="nav-logo">
+      <i class="ri-gamepad-line"></i>
+      GameBench
+    </div>
+    <div class="nav-project-selector">
+      <i class="ri-folder-game-line"></i>
+      <span>太空冒险</span>
+      <i class="ri-arrow-down-s-line"></i>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab" onclick="showToast('项目看板 - 开发中')">
+        <i class="ri-layout-column-line"></i><span>项目看板</span>
+      </button>
+      <button class="nav-tab" onclick="showToast('游戏策划 - 开发中')">
+        <i class="ri-lightbulb-line"></i><span>游戏策划</span>
+      </button>
+      <button class="nav-tab active">
+        <i class="ri-tools-line"></i><span>游戏工坊</span>
+      </button>
+      <button class="nav-tab" onclick="showToast('迭代记录 - 开发中')">
+        <i class="ri-history-line"></i><span>迭代记录</span>
+      </button>
+    </div>
+    <div class="nav-right">
+      <div class="nav-avatar avatar-dad">爸</div>
+      <div class="nav-avatar avatar-kid">仔</div>
+    </div>
+  </nav>
+
+  <!-- 工坊工具栏 -->
+  <div class="engine-toolbar">
+    <div class="toolbar-group">
+      <!-- 当前编辑的实体 -->
+      <div class="toolbar-entity-select" onclick="showToast('切换精灵')">
+        <div class="entity-dot"></div>
+        <span>星仔（小宇航员）</span>
+        <i class="ri-arrow-down-s-line"></i>
+      </div>
+    </div>
+
+    <div class="toolbar-divider"></div>
+
+    <div class="toolbar-group">
+      <!-- 运行控制 -->
+      <button class="toolbar-btn run" id="runBtn" onclick="toggleRun()">
+        <i class="ri-play-fill"></i>
+        <span>运行</span>
+      </button>
+      <button class="toolbar-btn ghost" onclick="resetGame()">
+        <i class="ri-refresh-line"></i>
+        <span>重置</span>
+      </button>
+    </div>
+
+    <div class="toolbar-divider"></div>
+
+    <div class="toolbar-group">
+      <button class="toolbar-btn ghost" onclick="toggleCodePreview()">
+        <i class="ri-code-s-slash-line"></i>
+        <span>查看代码</span>
+      </button>
+      <button class="toolbar-btn ghost" onclick="showToast('教程')">
+        <i class="ri-question-line"></i>
+      </button>
+      <button class="toolbar-btn ghost" onclick="showToast('保存成功')">
+        <i class="ri-save-line"></i>
+      </button>
+    </div>
+
+    <div class="toolbar-right">
+      <div class="toolbar-speed">
+        <i class="ri-speed-line"></i>
+        <span>速度</span>
+        <input type="range" class="speed-slider" min="0.25" max="3" step="0.25" value="1">
+        <span id="speedLabel">1x</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主布局 -->
+  <div class="engine-layout">
+
+    <!-- ===== 左侧：Blockly 区域 ===== -->
+    <div class="blockly-panel">
+      <div class="block-drawer">
+        <!-- 积木分类侧栏 -->
+        <div class="block-categories">
+          <button class="block-category active" data-cat="motion" onclick="switchCategory(this)">
+            <div class="block-cat-icon"><i class="ri-run-line"></i></div>
+            <span class="block-cat-label">运动</span>
+          </button>
+          <button class="block-category" data-cat="looks" onclick="switchCategory(this)">
+            <div class="block-cat-icon"><i class="ri-eye-line"></i></div>
+            <span class="block-cat-label">外观</span>
+          </button>
+          <button class="block-category" data-cat="control" onclick="switchCategory(this)">
+            <div class="block-cat-icon"><i class="ri-loop-left-line"></i></div>
+            <span class="block-cat-label">控制</span>
+          </button>
+          <button class="block-category" data-cat="sensing" onclick="switchCategory(this)">
+            <div class="block-cat-icon"><i class="ri-radar-line"></i></div>
+            <span class="block-cat-label">感知</span>
+          </button>
+          <button class="block-category" data-cat="variable" onclick="switchCategory(this)">
+            <div class="block-cat-icon"><i class="ri-bookmark-3-line"></i></div>
+            <span class="block-cat-label">变量</span>
+          </button>
+          <button class="block-category" data-cat="physics" onclick="switchCategory(this)">
+            <div class="block-cat-icon"><i class="ri-rocket-line"></i></div>
+            <span class="block-cat-label">物理</span>
+          </button>
+          <button class="block-category" data-cat="event" onclick="switchCategory(this)">
+            <div class="block-cat-icon"><i class="ri-flashlight-line"></i></div>
+            <span class="block-cat-label">事件</span>
+          </button>
+        </div>
+
+        <!-- Blockly 工作区 -->
+        <div class="blockly-workspace" id="blocklyWorkspace">
+          <div class="workspace-grid"></div>
+
+          <!-- 积木工具箱（浮在左侧） -->
+          <div class="block-toolbox" id="blockToolbox">
+            <div class="toolbox-header">
+              <span>
+                <span class="toolbox-cat-dot" id="toolboxCatDot" style="background: var(--block-motion)"></span>
+                <span id="toolboxCatName">运动</span>
+              </span>
+              <i class="ri-draggable" style="color: #B2BEC3; font-size: 14px;"></i>
+            </div>
+            <div class="toolbox-blocks" id="toolboxBlocks">
+              <!-- 运动积木（默认显示） -->
+              <div class="toolbox-block motion" draggable="true" data-block="move_steps">
+                移动 <span class="block-input">10</span> 步
+              </div>
+              <div class="toolbox-block motion" draggable="true" data-block="turn_right">
+                右转 <span class="block-input-round">15</span> 度
+              </div>
+              <div class="toolbox-block motion" draggable="true" data-block="turn_left">
+                左转 <span class="block-input-round">15</span> 度
+              </div>
+              <div class="toolbox-block motion" draggable="true" data-block="goto_xy">
+                移到 x <span class="block-input-round">0</span> y <span class="block-input-round">0</span>
+              </div>
+              <div class="toolbox-block motion" draggable="true" data-block="glide_to">
+                在 <span class="block-input">1</span> 秒内滑到 x <span class="block-input-round">0</span> y <span class="block-input-round">0</span>
+              </div>
+              <div class="toolbox-block motion" draggable="true" data-block="change_x">
+                将 x 增加 <span class="block-input">10</span>
+              </div>
+              <div class="toolbox-block motion" draggable="true" data-block="change_y">
+                将 y 增加 <span class="block-input">10</span>
+              </div>
+              <div class="toolbox-block motion" draggable="true" data-block="bounce">
+                碰到边缘就反弹
+              </div>
+            </div>
+          </div>
+
+          <!-- 工作区中已放置的积木程序 -->
+          <div class="workspace-program" id="workspaceProgram" style="left: 240px; top: 16px;">
+
+            <!-- 脚本1：当开始运行 -->
+            <div class="program-script">
+              <div class="program-comment"><i class="ri-flag-line"></i> 脚本 1：开始运行</div>
+              <div class="program-block event block-hat" onclick="selectProgramBlock(this)">
+                <i class="ri-flag-fill" style="margin-right: 4px;"></i> 当开始运行
+              </div>
+              <div class="block-c-wrapper control">
+                <div class="block-c-top" onclick="selectProgramBlock(this)">
+                  重复执行
+                </div>
+                <div class="block-c-body">
+                  <div class="program-block sensing" onclick="selectProgramBlock(this)">
+                    如果 <span class="block-input-round">按下空格键</span> 那么
+                  </div>
+                  <div class="block-nested">
+                    <div class="program-block physics" onclick="selectProgramBlock(this)">
+                      施加向上力 <span class="block-input">5</span>
+                    </div>
+                  </div>
+                  <div class="program-block motion" onclick="selectProgramBlock(this)" style="margin-top: 2px;">
+                    将 x 增加 <span class="block-input">3</span>
+                  </div>
+                </div>
+                <div class="block-c-bottom" style="height: 10px; border-radius: 0 0 var(--radius-md) var(--radius-md);"></div>
+              </div>
+            </div>
+
+            <!-- 脚本2：碰到敌人 -->
+            <div class="program-script" style="margin-top: var(--space-4);">
+              <div class="program-comment"><i class="ri-sword-line"></i> 脚本 2：碰撞响应</div>
+              <div class="program-block event block-hat" onclick="selectProgramBlock(this)">
+                <i class="ri-sword-line" style="margin-right: 4px;"></i> 当碰到敌人
+              </div>
+              <div class="program-block looks" onclick="selectProgramBlock(this)">
+                说 <span class="block-input">"哎呀！"</span> <span class="block-input">2</span> 秒
+              </div>
+              <div class="program-block control" onclick="selectProgramBlock(this)">
+                等待 <span class="block-input-round">0.5</span> 秒
+              </div>
+              <div class="program-block motion" onclick="selectProgramBlock(this)">
+                退后 <span class="block-input">20</span> 步
+              </div>
+              <div class="program-block variable" onclick="selectProgramBlock(this)">
+                生命值 <span style="margin: 0 3px; font-size: 12px;">增加</span> <span class="block-input-round">-1</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 右键菜单 -->
+          <div class="context-menu" id="contextMenu">
+            <div class="context-menu-item" onclick="showToast('复制积木')"><i class="ri-file-copy-line"></i> 复制</div>
+            <div class="context-menu-item" onclick="showToast('粘贴')"><i class="ri-clipboard-line"></i> 粘贴</div>
+            <div class="context-divider"></div>
+            <div class="context-menu-item" onclick="showToast('添加注释')"><i class="ri-chat-1-line"></i> 添加注释</div>
+            <div class="context-menu-item" onclick="showToast('启用/禁用积木')"><i class="ri-forbid-line"></i> 禁用积木</div>
+            <div class="context-divider"></div>
+            <div class="context-menu-item danger" onclick="showToast('删除积木')"><i class="ri-delete-bin-line"></i> 删除</div>
+          </div>
+
+          <!-- 代码预览面板 -->
+          <div class="code-preview" id="codePreview">
+            <div class="code-preview-header">
+              <span class="code-preview-title"><i class="ri-code-s-slash-line"></i> 生成的代码</span>
+              <button class="code-preview-close" onclick="toggleCodePreview()"><i class="ri-close-line"></i></button>
+            </div>
+            <div class="code-preview-body">
+<span class="code-comment">// 脚本1: 当开始运行</span>
+<span class="code-keyword">gameEngine</span>.<span class="code-function">onStart</span>(() => {
+  <span class="code-keyword">while</span> (<span class="code-keyword">true</span>) {
+    <span class="code-keyword">if</span> (<span class="code-keyword">gameEngine</span>.<span class="code-function">isKeyPressed</span>(<span class="code-string">' '</span>)) {
+      <span class="code-keyword">gameEngine</span>.<span class="code-function">applyForce</span>(<span class="code-string">'up'</span>, <span class="code-number">5</span>);
+    }
+    <span class="code-keyword">gameEngine</span>.<span class="code-function">changeX</span>(<span class="code-number">3</span>);
+  }
+});
+
+<span class="code-comment">// 脚本2: 当碰到敌人</span>
+<span class="code-keyword">gameEngine</span>.<span class="code-function">onCollision</span>(<span class="code-string">'enemy'</span>, () => {
+  <span class="code-keyword">gameEngine</span>.<span class="code-function">say</span>(<span class="code-string">"哎呀！"</span>, <span class="code-number">2</span>);
+  <span class="code-keyword">gameEngine</span>.<span class="code-function">wait</span>(<span class="code-number">0.5</span>);
+  <span class="code-keyword">gameEngine</span>.<span class="code-function">moveSteps</span>(<span class="code-number">-20</span>);
+  <span class="code-keyword">gameEngine</span>.<span class="code-function">changeVariable</span>(<span class="code-string">'生命值'</span>, <span class="code-number">-1</span>);
+});
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 右侧面板 ===== -->
+    <div class="right-panel">
+
+      <!-- Canvas 预览区 -->
+      <div class="canvas-section">
+        <div class="canvas-header">
+          <span class="canvas-title"><i class="ri-tv-line"></i> 游戏预览</span>
+          <div class="canvas-controls">
+            <button class="canvas-btn" title="全屏" onclick="showToast('全屏预览')"><i class="ri-fullscreen-line"></i></button>
+            <span class="canvas-size">640 x 360</span>
+          </div>
+        </div>
+        <div class="canvas-area" id="canvasArea">
+          <!-- 星空背景 -->
+          <div style="position: absolute; inset: 0; background: linear-gradient(180deg, #0C1445 0%, #1A1A2E 50%, #2D1B4E 100%);"></div>
+          <!-- 星星 -->
+          <div style="position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; top: 15%; left: 20%; opacity: 0.6;"></div>
+          <div style="position: absolute; width: 3px; height: 3px; background: white; border-radius: 50%; top: 30%; left: 45%; opacity: 0.8;"></div>
+          <div style="position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; top: 10%; left: 70%; opacity: 0.5;"></div>
+          <div style="position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; top: 55%; left: 80%; opacity: 0.7;"></div>
+          <div style="position: absolute; width: 3px; height: 3px; background: white; border-radius: 50%; top: 70%; left: 15%; opacity: 0.4;"></div>
+          <div style="position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; top: 40%; left: 90%; opacity: 0.6;"></div>
+          <div style="position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; top: 85%; left: 55%; opacity: 0.5;"></div>
+          <div style="position: absolute; width: 4px; height: 4px; background: #74B9FF; border-radius: 50%; top: 20%; left: 60%; opacity: 0.6; box-shadow: 0 0 6px #74B9FF;"></div>
+
+          <!-- 地面 -->
+          <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 50px; background: linear-gradient(180deg, #2D1B4E, #1A0A2E); border-top: 2px solid rgba(162,155,254,0.3);"></div>
+
+          <!-- 游戏元素 - 主角 -->
+          <div class="game-element active" id="gameHero" style="left: 30%; bottom: 55px; font-size: 36px;">
+            🚀
+          </div>
+
+          <!-- 气泡文字 -->
+          <div id="speechBubble" style="position: absolute; left: calc(30% + 50px); bottom: 120px; background: white; padding: 6px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #2D3436; box-shadow: 0 2px 8px rgba(0,0,0,0.2); opacity: 0; transition: all 0.3s; display: none;">
+            哎呀！
+            <div style="position: absolute; bottom: -6px; left: 16px; width: 12px; height: 12px; background: white; transform: rotate(45deg); box-shadow: -2px -2px 4px rgba(0,0,0,0.05);"></div>
+          </div>
+
+          <!-- 障碍物 - 陨石 -->
+          <div class="game-element" style="left: 65%; bottom: 55px; font-size: 28px;">
+            🪨
+          </div>
+          <div class="game-element" style="left: 82%; bottom: 80px; font-size: 22px;">
+            🪨
+          </div>
+
+          <!-- 水晶道具 -->
+          <div class="game-element" style="left: 50%; bottom: 90px; font-size: 22px; animation: elementBounce 2.5s infinite ease-in-out 0.3s;">
+            💎
+          </div>
+          <div class="game-element" style="left: 75%; bottom: 130px; font-size: 22px; animation: elementBounce 2.5s infinite ease-in-out 0.8s;">
+            💎
+          </div>
+
+          <!-- 敌人 -->
+          <div class="game-element" style="left: 90%; bottom: 55px; font-size: 30px; animation: enemyFloat 3s infinite ease-in-out;">
+            👾
+          </div>
+          <style>
+            @keyframes enemyFloat {
+              0%, 100% { transform: translateY(0) scaleX(1); }
+              25% { transform: translateY(-10px) scaleX(-1); }
+              50% { transform: translateY(0) scaleX(-1); }
+              75% { transform: translateY(-10px) scaleX(1); }
+            }
+          </style>
+
+          <!-- 运行指示器 -->
+          <div class="run-indicator" id="runIndicator">
+            <div class="run-dot"></div>
+            <span class="run-text">运行中</span>
+          </div>
+
+          <!-- HUD 信息 -->
+          <div style="position: absolute; top: var(--space-3); left: var(--space-3); display: flex; gap: var(--space-3);">
+            <div style="padding: 4px 10px; background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); border-radius: var(--radius-full); color: white; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+              <span style="color: #FF6680;">❤️</span> <span id="hudLives">3</span>
+            </div>
+            <div style="padding: 4px 10px; background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); border-radius: var(--radius-full); color: white; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+              <span style="color: #FDCB6E;">💎</span> <span id="hudScore">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 精灵库 -->
+      <div class="sprite-section">
+        <div class="sprite-header">
+          <span class="sprite-title"><i class="ri-ghost-line"></i> 精灵库</span>
+          <button class="sprite-add-btn" onclick="showToast('添加精灵')">
+            <i class="ri-add-line"></i> 添加
+          </button>
+        </div>
+        <div class="sprite-grid" id="spriteGrid">
+          <div class="sprite-card selected" onclick="selectSprite(this, 'hero')">
+            <div class="sprite-icon character">🚀</div>
+            <span class="sprite-name">星仔</span>
+          </div>
+          <div class="sprite-card" onclick="selectSprite(this, 'enemy1')">
+            <div class="sprite-icon enemy">👾</div>
+            <span class="sprite-name">太空虫</span>
+          </div>
+          <div class="sprite-card" onclick="selectSprite(this, 'enemy2')">
+            <div class="sprite-icon enemy">🤖</div>
+            <span class="sprite-name">铁牙船长</span>
+          </div>
+          <div class="sprite-card" onclick="selectSprite(this, 'crystal')">
+            <div class="sprite-icon item">💎</div>
+            <span class="sprite-name">水晶</span>
+          </div>
+          <div class="sprite-card" onclick="selectSprite(this, 'rock')">
+            <div class="sprite-icon obstacle">🪨</div>
+            <span class="sprite-name">陨石</span>
+          </div>
+          <div class="sprite-card" onclick="selectSprite(this, 'shield')">
+            <div class="sprite-icon item">🛡️</div>
+            <span class="sprite-name">护盾</span>
+          </div>
+          <div class="sprite-card" onclick="selectSprite(this, 'star')">
+            <div class="sprite-icon item">⭐</div>
+            <span class="sprite-name">星星</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 知识提示 Toast -->
+  <div class="knowledge-toast" id="knowledgeToast">
+    <i class="ri-lightbulb-flash-line"></i>
+    <div>
+      <div style="font-weight: 600; margin-bottom: 2px;">科学 · 重力加速度</div>
+      <div style="font-size: 12px;">你用了"施加向上力"积木，这就是对抗重力的原理！在地球上，重力加速度 g ≈ 9.8 m/s²</div>
+    </div>
+    <span class="toast-close" onclick="hideKnowledgeToast()"><i class="ri-close-line"></i></span>
+  </div>
+
+  <!-- 教程引导 -->
+  <div class="tutorial-overlay show" id="tutorialOverlay">
+    <div class="tutorial-card">
+      <div class="tutorial-step">第 1 步 / 共 3 步</div>
+      <div class="tutorial-visual">🧩 ➕ 🎮</div>
+      <div class="tutorial-title">欢迎来到游戏工坊！</div>
+      <div class="tutorial-text">
+        这里是你的游戏创作空间。左边是<strong>积木编辑器</strong>——像搭积木一样给角色编写行为。
+        右边是<strong>游戏预览</strong>——实时看到你的代码运行效果。
+      </div>
+      <div class="tutorial-actions">
+        <button class="tutorial-btn tutorial-btn-secondary" onclick="closeTutorial()">跳过教程</button>
+        <button class="tutorial-btn tutorial-btn-primary" onclick="nextTutorial(1)">开始体验</button>
+      </div>
+      <div class="tutorial-dots">
+        <div class="tutorial-dot active"></div>
+        <div class="tutorial-dot"></div>
+        <div class="tutorial-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <i class="ri-check-double-line"></i>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // ===== 积木分类切换 =====
+    const blockCategories = {
+      motion: {
+        name: '运动', color: 'var(--block-motion)',
+        blocks: [
+          { html: '移动 <span class="block-input">10</span> 步', cls: 'motion' },
+          { html: '右转 <span class="block-input-round">15</span> 度', cls: 'motion' },
+          { html: '左转 <span class="block-input-round">15</span> 度', cls: 'motion' },
+          { html: '移到 x <span class="block-input-round">0</span> y <span class="block-input-round">0</span>', cls: 'motion' },
+          { html: '在 <span class="block-input">1</span> 秒内滑到 x <span class="block-input-round">0</span> y <span class="block-input-round">0</span>', cls: 'motion' },
+          { html: '将 x 增加 <span class="block-input">10</span>', cls: 'motion' },
+          { html: '将 y 增加 <span class="block-input">10</span>', cls: 'motion' },
+          { html: '碰到边缘就反弹', cls: 'motion' },
+        ]
+      },
+      looks: {
+        name: '外观', color: 'var(--block-looks)',
+        blocks: [
+          { html: '显示', cls: 'looks' },
+          { html: '隐藏', cls: 'looks' },
+          { html: '说 <span class="block-input">"你好！"</span> <span class="block-input">2</span> 秒', cls: 'looks' },
+          { html: '思考 <span class="block-input">"嗯..."</span> <span class="block-input">2</span> 秒', cls: 'looks' },
+          { html: '切换到造型 <span class="block-input-round">造型2</span>', cls: 'looks' },
+          { html: '将大小增加 <span class="block-input-round">10</span>', cls: 'looks' },
+          { html: '设置大小为 <span class="block-input-round">100</span> %', cls: 'looks' },
+        ]
+      },
+      control: {
+        name: '控制', color: 'var(--block-control)',
+        blocks: [
+          { html: '等待 <span class="block-input-round">1</span> 秒', cls: 'control' },
+          { html: '重复执行', cls: 'control' },
+          { html: '重复 <span class="block-input">10</span> 次', cls: 'control' },
+          { html: '如果 <span class="block-input-round">条件</span> 那么', cls: 'control' },
+          { html: '等待直到 <span class="block-input-round">条件</span>', cls: 'control' },
+          { html: '停止全部', cls: 'control' },
+        ]
+      },
+      sensing: {
+        name: '感知', color: 'var(--block-sensing)',
+        blocks: [
+          { html: '碰到边缘？', cls: 'sensing' },
+          { html: '碰到 <span class="block-input-round">敌人</span>？', cls: 'sensing' },
+          { html: '按键 <span class="block-input-round">空格</span> 被按下？', cls: 'sensing' },
+          { html: '鼠标的 x 坐标', cls: 'sensing' },
+          { html: '鼠标的 y 坐标', cls: 'sensing' },
+          { html: '到 <span class="block-input-round">目标</span> 的距离', cls: 'sensing' },
+        ]
+      },
+      variable: {
+        name: '变量', color: 'var(--block-variable)',
+        blocks: [
+          { html: '设置 <span class="block-input-round">分数</span> 为 <span class="block-input">0</span>', cls: 'variable' },
+          { html: '将 <span class="block-input-round">分数</span> 增加 <span class="block-input">1</span>', cls: 'variable' },
+          { html: '显示变量 <span class="block-input-round">分数</span>', cls: 'variable' },
+          { html: '隐藏变量 <span class="block-input-round">分数</span>', cls: 'variable' },
+        ]
+      },
+      physics: {
+        name: '物理', color: 'var(--block-physics)',
+        blocks: [
+          { html: '开启重力', cls: 'physics' },
+          { html: '关闭重力', cls: 'physics' },
+          { html: '施加向上力 <span class="block-input">5</span>', cls: 'physics' },
+          { html: '设置弹力系数 <span class="block-input-round">0.6</span>', cls: 'physics' },
+          { html: '设置速度 x <span class="block-input-round">3</span> y <span class="block-input-round">0</span>', cls: 'physics' },
+        ]
+      },
+      event: {
+        name: '事件', color: 'var(--block-event)',
+        blocks: [
+          { html: '<i class="ri-flag-fill" style="margin-right: 4px;"></i> 当开始运行', cls: 'event' },
+          { html: '<i class="ri-keyboard-line" style="margin-right: 4px;"></i> 当按下 <span class="block-input-round">空格</span> 键', cls: 'event' },
+          { html: '<i class="ri-sword-line" style="margin-right: 4px;"></i> 当碰到 <span class="block-input-round">敌人</span>', cls: 'event' },
+          { html: '<i class="ri-mic-line" style="margin-right: 4px;"></i> 当收到消息 <span class="block-input-round">开始</span>', cls: 'event' },
+        ]
+      },
+    };
+
+    function switchCategory(el) {
+      document.querySelectorAll('.block-category').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const cat = el.dataset.cat;
+      const data = blockCategories[cat];
+
+      document.getElementById('toolboxCatDot').style.background = data.color;
+      document.getElementById('toolboxCatName').textContent = data.name;
+
+      const container = document.getElementById('toolboxBlocks');
+      container.innerHTML = '';
+      data.blocks.forEach(block => {
+        const div = document.createElement('div');
+        div.className = 'toolbox-block ' + block.cls;
+        div.draggable = true;
+        div.innerHTML = block.html;
+        container.appendChild(div);
+      });
+    }
+
+    // ===== 运行/停止 =====
+    let isRunning = false;
+    let heroAnimFrame;
+    let heroX = 30;
+    let scoreCount = 0;
+
+    function toggleRun() {
+      const btn = document.getElementById('runBtn');
+      const indicator = document.getElementById('runIndicator');
+
+      if (!isRunning) {
+        isRunning = true;
+        btn.innerHTML = '<i class="ri-stop-fill"></i><span>停止</span>';
+        btn.classList.add('running');
+        indicator.classList.add('show');
+
+        // 模拟游戏运行
+        const hero = document.getElementById('gameHero');
+        heroX = 30;
+        animateHero();
+
+        // 3秒后显示知识提示
+        setTimeout(() => {
+          showKnowledgeToast();
+        }, 3000);
+
+        showToast('游戏开始运行！');
+      } else {
+        isRunning = false;
+        btn.innerHTML = '<i class="ri-play-fill"></i><span>运行</span>';
+        btn.classList.remove('running');
+        indicator.classList.remove('show');
+
+        if (heroAnimFrame) cancelAnimationFrame(heroAnimFrame);
+        const hero = document.getElementById('gameHero');
+        hero.style.left = '30%';
+
+        showToast('游戏已停止');
+      }
+    }
+
+    function animateHero() {
+      if (!isRunning) return;
+      const hero = document.getElementById('gameHero');
+      heroX += 0.15;
+      if (heroX > 95) heroX = 5;
+      hero.style.left = heroX + '%';
+      heroAnimFrame = requestAnimationFrame(animateHero);
+    }
+
+    function resetGame() {
+      isRunning = false;
+      const btn = document.getElementById('runBtn');
+      btn.innerHTML = '<i class="ri-play-fill"></i><span>运行</span>';
+      btn.classList.remove('running');
+      document.getElementById('runIndicator').classList.remove('show');
+      if (heroAnimFrame) cancelAnimationFrame(heroAnimFrame);
+
+      const hero = document.getElementById('gameHero');
+      hero.style.left = '30%';
+      document.getElementById('hudLives').textContent = '3';
+      document.getElementById('hudScore').textContent = '0';
+      scoreCount = 0;
+
+      document.getElementById('speechBubble').style.display = 'none';
+      showToast('游戏已重置');
+    }
+
+    // ===== 速度滑块 =====
+    document.querySelector('.speed-slider').addEventListener('input', function() {
+      document.getElementById('speedLabel').textContent = this.value + 'x';
+    });
+
+    // ===== 代码预览 =====
+    function toggleCodePreview() {
+      document.getElementById('codePreview').classList.toggle('show');
+    }
+
+    // ===== 精灵选择 =====
+    function selectSprite(el, id) {
+      document.querySelectorAll('.sprite-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      const names = { hero: '星仔（小宇航员）', enemy1: '太空虫', enemy2: '铁牙船长', crystal: '水晶', rock: '陨石', shield: '护盾', star: '星星' };
+      const selector = document.querySelector('.toolbar-entity-select span');
+      if (selector) selector.textContent = names[id] || id;
+      showToast('切换到: ' + (names[id] || id));
+    }
+
+    // ===== 积木选择 =====
+    function selectProgramBlock(el) {
+      document.querySelectorAll('.program-block').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    // ===== 右键菜单 =====
+    document.getElementById('workspaceProgram').addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+      const menu = document.getElementById('contextMenu');
+      menu.style.left = e.clientX + 'px';
+      menu.style.top = e.clientY + 'px';
+      menu.classList.add('show');
+    });
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.context-menu')) {
+        document.getElementById('contextMenu').classList.remove('show');
+      }
+    });
+
+    // ===== 知识提示 =====
+    function showKnowledgeToast() {
+      document.getElementById('knowledgeToast').classList.add('show');
+      setTimeout(() => hideKnowledgeToast(), 8000);
+    }
+    function hideKnowledgeToast() {
+      document.getElementById('knowledgeToast').classList.remove('show');
+    }
+
+    // ===== 教程 =====
+    const tutorialSteps = [
+      {
+        visual: '🧩 ➕ 🎮',
+        title: '欢迎来到游戏工坊！',
+        text: '这里是你的游戏创作空间。左边是<strong>积木编辑器</strong>——像搭积木一样给角色编写行为。右边是<strong>游戏预览</strong>——实时看到代码运行效果。',
+      },
+      {
+        visual: '🖱️ 📦 ➡️ 📋',
+        title: '拖拽积木搭建程序',
+        text: '从左侧<strong>积木工具箱</strong>中拖出积木，放到工作区。黄色积木是"事件帽"，每个程序从一个事件开始。按<strong>运行</strong>按钮看效果！',
+      },
+      {
+        visual: '🚀 💎 👾',
+        title: '给不同精灵编写行为',
+        text: '底部<strong>精灵库</strong>可以切换角色。每个精灵都可以有自己的积木程序。试试给陨石也写一段积木吧！',
+      },
+    ];
+
+    function nextTutorial(step) {
+      if (step >= tutorialSteps.length) {
+        closeTutorial();
+        return;
+      }
+      const data = tutorialSteps[step];
+      const overlay = document.getElementById('tutorialOverlay');
+      const card = overlay.querySelector('.tutorial-card');
+      card.querySelector('.tutorial-step').textContent = '第 ' + (step + 1) + ' 步 / 共 ' + tutorialSteps.length + ' 步';
+      card.querySelector('.tutorial-visual').textContent = data.visual;
+      card.querySelector('.tutorial-title').textContent = data.title;
+      card.querySelector('.tutorial-text').innerHTML = data.text;
+
+      const dots = card.querySelectorAll('.tutorial-dot');
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === step);
+      });
+
+      card.querySelector('.tutorial-btn-primary').textContent = step === tutorialSteps.length - 1 ? '开始创作！' : '下一步';
+    }
+
+    function closeTutorial() {
+      document.getElementById('tutorialOverlay').classList.remove('show');
+    }
+
+    // ===== Toast =====
+    let toastTimer;
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // ===== 积木拖拽（视觉模拟） =====
+    document.querySelectorAll('.toolbox-block').forEach(block => {
+      block.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', block.innerHTML);
+        block.style.opacity = '0.5';
+      });
+      block.addEventListener('dragend', () => {
+        block.style.opacity = '1';
+      });
+    });
+    document.getElementById('blocklyWorkspace').addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+    document.getElementById('blocklyWorkspace').addEventListener('drop', (e) => {
+      e.preventDefault();
+      const data = e.dataTransfer.getData('text/plain');
+      if (data) {
+        const newBlock = document.createElement('div');
+        newBlock.className = 'program-block motion';
+        newBlock.style.position = 'absolute';
+        newBlock.style.left = (e.clientX - document.getElementById('blocklyWorkspace').getBoundingClientRect().left) + 'px';
+        newBlock.style.top = (e.clientY - document.getElementById('blocklyWorkspace').getBoundingClientRect().top) + 'px';
+        newBlock.innerHTML = data;
+        newBlock.onclick = function() { selectProgramBlock(this); };
+        newBlock.oncontextmenu = function(ev) {
+          ev.preventDefault();
+          const menu = document.getElementById('contextMenu');
+          menu.style.left = ev.clientX + 'px';
+          menu.style.top = ev.clientY + 'px';
+          menu.classList.add('show');
+        };
+        document.getElementById('blocklyWorkspace').appendChild(newBlock);
+        showToast('已添加积木');
+      }
+    });
+  </script>
+</body>
+</html>
